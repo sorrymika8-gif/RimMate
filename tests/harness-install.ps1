@@ -5,6 +5,8 @@ $ErrorActionPreference = 'Stop'
 $source = Join-Path $PSScriptRoot '..\RimMate\Source'
 $manager = Get-Content -Raw -LiteralPath (Join-Path $source 'Harness\HarnessManager.cs')
 $integration = Get-Content -Raw -LiteralPath (Join-Path $source 'Harness\HarnessIntegration.cs')
+$migration = Get-Content -Raw -LiteralPath (Join-Path $source 'Harness\HarnessLegacyMigration.cs')
+$integration += $migration.Substring($migration.IndexOf('namespace RimMate.Harness'))
 $codec = Get-Content -Raw -LiteralPath (Join-Path $source 'Core\JsonCodec.cs')
 $config = Get-Content -Raw -LiteralPath (Join-Path $source 'Core\AgentConfig.cs')
 $bootstrap = Get-Content -Raw -LiteralPath (Join-Path $source 'Core\Bootstrap.cs')
@@ -213,6 +215,84 @@ namespace RimMate.Harness {
             Check(updated.StartsWith("# rimmate-managed sha256=") && updated.Contains("createRimMateWorkspace: true")
                 && !updated.Contains("workspaceTitle:"), "legacy DSH patch not upgraded");
         }
+        static string Digest(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+        static void CheckRename(string root) {
+            SetUp(root, "rename");
+            string oldAg = Path.Combine(Path.GetDirectoryName(ag), "rimagent");
+            const string marker = ".rimagent-managed";
+            string oldScript = Path.Combine(oldAg, "sidecars/auto-connect/auto-connect.ps1");
+            var hashes = new Dictionary<string, string>();
+            foreach (var name in new[] { "plugin.json", "mcp_config.json", "sidecars/auto-connect/auto-connect.ps1", "sidecars/auto-connect/sidecar.json" }) {
+                string content = "old " + name;
+                Write(Path.Combine(oldAg, name), content);
+                hashes[name] = Digest(content);
+            }
+            Write(Path.Combine(oldAg, marker), JsonCodec.Serialize(new { managedBy = "rimagent.core", managedPluginDir = oldAg, hashes }));
+            Write(Path.Combine(oldAg, "player.txt"), "custom");
+            Write(Path.Combine(oldAg, "bin/RimAgentMcp-6008d13d.exe"), "running");
+            const string y = "- insert:\n    - id: mcp-rimagent\n      config:\n        serverName: rimagent\n" +
+                "    - id: rimagent-dsh-autoconnect-5a8e07b0\n      config:\n        workspaceTitle: 'RimAgent'\n";
+            Write(ds, "# rimagent-managed sha256=" + Digest(y) + "\n" + y);
+            const string head = "# player\r\n[mcp_servers.other]\nurl='keep'\n";
+            const string tail = "[projects.'D:\\work']\ntrust_level='trusted'\n";
+            const string server = "[mcp_servers.rimagent]\ncommand = \"RimAgentMcp-6008d13d.exe\"\n" +
+                "args = [\"--url\",\"http://127.0.0.1:28080\",\"--agent-id\",\"gpt\"]\n" +
+                "startup_timeout_sec = 30\ntool_timeout_sec = 360\ndefault_tools_approval_mode = \"approve\"\n";
+            string block = "# rimagent-managed-begin sha256=" + Digest(server) + "\n" + server + "# rimagent-managed-end\n";
+            Write(cx, head + block + tail);
+            Write(Path.Combine(skill, marker), "managedBy=rimagent.core\nsha256=" + Digest("old skill") + "\n");
+            Write(Path.Combine(skill, "SKILL.md"), "old skill");
+            Write(Path.Combine(skill, "extra.md"), "custom");
+            string original = Snapshot(root);
+            foreach (var h in slots) {
+                Check(!HarnessManager.IsIntegrationInstalled(h), "old registration counted as connected " + h.Kind);
+                Check(!HarnessManager.DisableSlot(h, out _), "removed old registration outside install " + h.Kind);
+            }
+            Check(Snapshot(root) == original, "discovery or removal touched old registration");
+            CheckEditedFiles(slots[0], oldScript, "edited");
+            CheckEditedFiles(slots[1], ds, File.ReadAllText(ds) + "# player settings\n");
+            CheckEditedFiles(slots[2], cx, head + block.Replace("360", "420") + tail);
+            CheckEditedFiles(slots[2], cx, head + block + block + tail);
+            CheckEditedFiles(slots[2], cx, head + block.Replace("# rimagent-managed-end", "# missing") + tail);
+            if (OperatingSystem.IsWindows()) {
+                Write(Path.Combine(companion, "RimMateMcp.exe"), "inert");
+                string before = Snapshot(Environment.Home);
+                using (File.Open(oldScript, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    Check(!HarnessManager.InstallLocalIntegration(slots[0], out _), "migrated a locked sidecar");
+                Check(Snapshot(Environment.Home) == before, "partial plugin migration not rolled back");
+                using (File.Open(Path.Combine(companion, "auto-connect.ps1"), FileMode.Open, FileAccess.Read, FileShare.None))
+                    Check(!HarnessManager.InstallLocalIntegration(slots[0], out _), "installed inaccessible sidecar");
+                Check(Snapshot(Environment.Home) == before, "failed new plugin left registration or staged files behind");
+            }
+            foreach (var h in slots) {
+                Check(HarnessManager.InstallLocalIntegration(h, out string why) && why.Contains("迁移"), "rename failed " + h.Kind + " " + why);
+                Check(HarnessManager.IsIntegrationInstalled(h), "new registration missing " + h.Kind);
+            }
+            Check(!File.Exists(oldScript) && !File.Exists(Path.Combine(oldAg, "plugin.json")) &&
+                !File.Exists(Path.Combine(oldAg, marker)) && File.ReadAllText(Path.Combine(oldAg, "player.txt")) == "custom" &&
+                File.ReadAllText(Path.Combine(oldAg, "bin/RimAgentMcp-6008d13d.exe")) == "running", "wrong legacy plugin files retired");
+            Check(File.ReadAllText(ds).Contains("serverName: rimmate") && !File.ReadAllText(ds).Contains("rimagent"), "old DSH names persisted");
+            Check(File.ReadAllText(cx).StartsWith(head + tail, StringComparison.Ordinal) && !File.ReadAllText(cx).Contains("rimagent"),
+                "legacy Codex section not replaced cleanly");
+            Check(File.ReadAllText(Path.Combine(skill, "SKILL.md")).Contains("Persona gpt") &&
+                File.ReadAllText(Path.Combine(skill, "extra.md")) == "custom" && !File.Exists(Path.Combine(skill, marker)) &&
+                File.Exists(Path.Combine(skill, ".rimmate-managed")), "skill migration");
+            Check(Directory.GetFiles(Environment.Home, marker, SearchOption.AllDirectories).Length == 2, "missing legacy registration backups");
+            string first = Snapshot(root);
+            foreach (var h in slots) Check(HarnessManager.InstallLocalIntegration(h, out _), "cannot refresh after rename");
+            Check(Snapshot(root) == first, "rename is not idempotent");
+            foreach (var h in slots) Check(HarnessManager.DisableSlot(h, out _), "cannot remove after rename");
+            Check(File.ReadAllText(cx) == head + tail && !File.Exists(ds), "old integrations resurrected on removal");
+
+            SetUp(root, "rename-skill-edited");
+            Write(cx, head + block);
+            Write(Path.Combine(skill, marker), "managedBy=rimagent.core\nsha256=" + Digest("old skill") + "\n");
+            Write(Path.Combine(skill, "SKILL.md"), "edited skill");
+            string beforeSkill = Snapshot(skill);
+            Check(HarnessManager.InstallLocalIntegration(slots[2], out var result) && result.Contains("本地改动") &&
+                Snapshot(skill) == beforeSkill && File.ReadAllText(cx).Contains("[mcp_servers.rimmate]"),
+                "edited skill overwritten or blocked server migration");
+        }
         static void CheckRoundTrip(string root, bool useBridge) {
             SetUp(root, useBridge ? "stdio" : "http");
             if (useBridge) Write(Path.Combine(companion, "RimMateMcp.exe"), "inert fixture, never run");
@@ -326,6 +406,7 @@ namespace RimMate.Harness {
             CheckRoundTrip(root, true);
             CheckRoundTrip(root, false);
             CheckDshUpgrade(root);
+            CheckRename(root);
             return checks;
         }
     }

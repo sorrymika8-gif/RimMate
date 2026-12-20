@@ -365,6 +365,21 @@ namespace RimMate.Core
 
         private static void LoadInternal()
         {
+            if (!File.Exists(ConfigPath) && !GenCommandLine.CommandLineArgPassed("rimmate-test"))
+            {
+                try
+                {
+                    var imported = LegacyDataMigration.Run(GenFilePaths.SaveDataFolderPath, apply: true,
+                        mergeExisting: false, restoreAppearance: false, repairs: null);
+                    if (imported.Length > 0)
+                        Log.Message("[RimMate] Imported legacy data from RimAgent. Original files preserved. " +
+                            "Reconfigure desktop integrations in RimMate settings.");
+                }
+                catch (Exception e)
+                {
+                    Log.Warning("[RimMate] Legacy import skipped. Original files preserved: " + e.Message);
+                }
+            }
             try
             {
                 if (File.Exists(ConfigPath))

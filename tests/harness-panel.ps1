@@ -241,7 +241,7 @@ namespace PanelTests {
             Frame("忙时也投递提醒");
             Check(slots[0].NotifyBusy && Widgets.Labels.Contains("工具超时秒数"), "DSH busy toggle or timeout missing");
             Frame("+ Codex");
-            Check(saves.Last() == "dsh-main=False,codex-2=False" && slots.Last().AgentId == "gpt-2", "Add slot failed");
+            Check(saves.Last() == "dsh-main=False,codex-2=False" && slots.Last().AgentId == "gpt", "Recreated primary slot lost its identity");
             Check(AgentConfig.Refreshes == 0, "Unexpected refresh while editing slots");
             int reads = HarnessManager.IntegrationReads;
             HarnessManager.Managed.Add(slots[0].Kind);
@@ -306,6 +306,17 @@ namespace PanelTests {
             ag.Kind = " Antigravity ";
             Frame("忙时也投递提醒");
             Check(!ag.NotifyBusy && !Widgets.Labels.Contains("工具超时秒数"), "Antigravity kind normalization mismatch");
+            slots.Clear();
+            Frame("+ Antigravity");
+            Frame("+ DeepSeek Harness");
+            Frame("+ Codex");
+            Check(slots.Select(s => s.AgentId).SequenceEqual(new[]{"default","deepseek","gpt"}), "Primary slots do not match bound characters");
+            Frame("+ Codex");
+            Check(slots.Last().AgentId == "gpt-4", "Additional slot reused primary identity");
+            slots.Clear();
+            slots.Add(AgentConfig.CreateDefaultDshHarness(agentId: " GPT "));
+            Frame("+ Codex");
+            Check(slots.Last().AgentId == "gpt-2", "Occupied default was reused");
             return checks;
         }
     }

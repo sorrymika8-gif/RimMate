@@ -1,15 +1,54 @@
 # 桌面接入与玩家配置
 
-打开「Mod 设置 → RimAgent → 桌面应用接入 → 高级」。**新安装的三个槽位默认关闭。** 配置和移除按钮只管理 RimAgent 的 MCP 注册和配套文件，保留桌面应用、其他服务与已有会话。
+打开「Mod 设置 → RimMate → 桌面应用接入 → 高级」。**没有旧配置的全新安装默认关闭三个槽位。** 从旧版导入的配置可能已有启用的槽位，建议在读档前核对。配置和移除按钮用于管理 MCP 注册和配套文件，保留桌面应用、其他服务与已有会话。
 
 ## 首次接入
 
 1. 为每位伙伴指定独立的 Agent ID。空白身份统一回退为 `default`。启动路径留空即可自动识别系统登记的桌面程序。有多个安装时可点「采用候选」切换，也可手填本地 `.exe` 的完整路径。点「刷新应用列表」只更新检测结果，点「恢复自动识别」清空指定路径。
-2. 点「配置 RimAgent 接入」。成功后自动勾选当前槽位。默认优先使用随包提供的 `RimAgentMcp.exe`，不可用时回退到本机 HTTP。勾选「配置接入时直连 HTTP」可直接使用 HTTP。DSH 和 Codex 可在配置前设置工具超时秒数。Antigravity 不使用此项，旧配置中的无效超时值也不会阻止接入。
-3. 按客户端提示登录和授权。应用尚未识别新配置时，刷新 MCP 或重启相应客户端。载入存档后点「立即拉起」，可让客户端调用 `rimagent_get_colony` 核对殖民地和绑定小人。主菜单中的「立即拉起」只启动应用。
-4. 也可用「复制 MCP 地址」在本机客户端自行添加名为 `rimagent` 的 Streamable HTTP 服务，例如 `http://127.0.0.1:28080/mcp?agentId=gpt`。手动连接时可保持全部槽位关闭。
+2. 点「配置 RimMate 接入」。成功后自动勾选当前槽位。默认优先使用随包提供的 `RimMateMcp.exe`，不可用时回退到本机 HTTP。勾选「配置接入时直连 HTTP」可直接使用 HTTP。DSH 和 Codex 可在配置前设置工具超时秒数。Antigravity 不使用此项，旧配置中的无效超时值也不会阻止接入。
+3. 按客户端提示登录和授权。应用尚未识别新配置时，刷新 MCP 或重启相应客户端。载入存档后点「立即拉起」，可让客户端调用 `rimmate_get_colony` 核对殖民地和绑定小人。主菜单中的「立即拉起」只启动应用。
+4. 也可用「复制 MCP 地址」在本机客户端自行添加名为 `rimmate` 的 Streamable HTTP 服务，例如 `http://127.0.0.1:28080/mcp?agentId=gpt`。手动连接时可保持全部槽位关闭。
 
-**同一款桌面应用的多个槽位共用一个托管的 `rimagent` 注册。** 「共享接入」显示注册所用的传输和 Agent ID。再次配置会更新所有共用者的默认身份。省略 Agent ID 时工具会沿用连接身份，要求调用者一致的操作（如 Debug）可能拒绝另一个槽位的 ID。需要独立身份时，请在各自独立的客户端配置中使用对应的 MCP 地址。
+**同一款桌面应用的多个槽位共用一个托管的 `rimmate` 注册。** 「共享接入」显示注册所用的传输和 Agent ID。再次配置会更新所有共用者的默认身份。省略 Agent ID 时工具会沿用连接身份，要求调用者一致的操作（如 Debug）可能拒绝另一个槽位的 ID。需要独立身份时，请在各自独立的客户端配置中使用对应的 MCP 地址。
+
+## 从 RimAgent 升级
+
+停用旧核心，启用 `rimmate.core`。角色包如有依赖，也要切换到适配 RimMate 的版本。请保留原始数据和存档备份。开启 Biotech 时，读档会把缺失的旧基因型 `RimAgent_AI_Xenotype` 解析到 `RimMate_AI_Xenotype`，无需手动编辑存档。
+
+首次正常启动且尚无 `RimMate/config.json` 时，游戏会识别同一数据目录中的 `RimAgent/config.json`。符合旧版 v2 格式时，会导入配置、角色绑定和已知殖民地缺失的 `chat.jsonl`、`events.jsonl` 文件。旧文件保留。已有新配置时跳过自动导入。旧桌面会话关联、脚本和客户端注册不随游戏数据导入。
+
+**桌面端需逐个配置。** 在「高级」里核对 Agent ID，点「配置 RimMate 接入」，再刷新 MCP 或完全退出并重开对应应用。配置时可迁移带有旧托管标记且内容校验通过的接入。手写、改过或归属不明的文件请先核对面板提示，避免误删其他同名服务。手动接入时使用 `rimmate` 服务、`rimmate_*` 工具和新版 `RimMateMcp.exe` 或复制的 HTTP 地址。
+
+## 旧数据合并与槽位修复
+
+如果已有新配置却缺少旧记录，可在源码仓库根目录用 PowerShell 7.4 以上版本运行[迁移脚本](../../scripts/migrate-rimagent.ps1)。默认查找 Windows 用户目录下的 `AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios`。使用自定义数据路径时给两条命令都加上 `-SaveData '数据根目录'`，该目录应包含 `RimAgent\config.json`。
+
+仅合并缺失数据时，去掉下面命令中的两个 `-Restore` 选项。需要其中一项时只保留对应选项。
+
+```powershell
+# 先预览，核对将要更改的身份和文件
+pwsh -NoProfile -File .\scripts\migrate-rimagent.ps1 -RestoreKnownSlots -RestoreAppearance
+
+# 退出 RimWorld 后应用与预览相同的选项
+pwsh -NoProfile -File .\scripts\migrate-rimagent.ps1 -RestoreKnownSlots -RestoreAppearance -Apply
+```
+
+- 默认合并保留新配置已有值，补齐缺失的设置、无冲突的角色资料和历史记录。旧目录保持原样。覆盖已有文件时，脚本把原文件备份到 `RimMate/before-rimagent-<标识>/`，并输出备份路径。脚本不改写游戏存档或桌面注册。
+- `-RestoreKnownSlots` 仅适用于曾删除并按下表顺序重建槽位、且表中原身份仍有角色资料的情况。若编号身份已有人物资料、同类槽位有多个或目标身份被占用，脚本会停止。成功修复后，相关身份在各殖民地的桌面会话关联会清空。桌面应用内的历史对话仍保留。请重新配置接入，需要新对话时开启「允许新建会话」。
+- `-RestoreAppearance` 用旧配置中的三个开关覆盖新值，包括修复旧衣服染色、角色白色着色和伙伴群气泡。已在新版本单独调整过这些开关时，可省略此项。
+
+| 桌面应用 | 槽位 ID | 编号身份 | 恢复为 |
+|---|---|---|---|
+| Antigravity | `antigravity-1` | `agent-1` | `default` |
+| DeepSeek Harness | `dsh-2` | `deepseek-2` | `deepseek` |
+| Codex | `codex-3` | `gpt-3` | `gpt` |
+
+## 接入检查
+
+1. 客户端应列出 `rimmate_health` 和 `rimmate_get_colony` 等工具。若仍只列出旧工具，确认已配置新接入并刷新客户端。不要靠反复删除和新建槽位恢复连接。
+2. 读档后，不传 `agentId` 调用 `rimmate_health`。检查 `inGame`、`colonyName` 和 `mcpAgentId`。若面板显示「身份不符」，把槽位 Agent ID 与原绑定核对后重新配置。改端口后先重启游戏，再重新配置各客户端。
+3. 不传 `agentId` 调用 `rimmate_get_colony`，核对 `myAgent.agentId`、`bound`、`found` 和 `pawn`。若返回 `agent not registered`，先排查身份错位。确认确实需要新绑定时，再用 `rimmate_list_pawns` 和 `rimmate_bind_pawn` 选择目标小人。
+4. 在伙伴群点名一位伙伴，核对目标客户端是否收到消息、是否从正确身份在原群回复。仅有进程运行或状态 `queued` 仍需检查工具调用和回信。
 
 ## 什么时候会唤醒
 
@@ -29,31 +68,31 @@
 
 ## Codex 更新与自定义安装
 
-RimAgent 按应用名发现 Codex，无需指定版本号。旧配置中指向 `WindowsApps\OpenAI.Codex_*\app\Codex.exe` 或 `ChatGPT.exe` 的路径在原安装注销后，会跟随相同应用名和发布者的系统登记。面板显示「已跟随应用更新」及实际路径。原路径和勾选状态保留，已关闭的槽位需自行勾选。打开面板可点「刷新应用列表」立即重新检测。
+RimMate 按应用名发现 Codex，无需指定版本号。旧配置中指向 `WindowsApps\OpenAI.Codex_*\app\Codex.exe` 或 `ChatGPT.exe` 的路径在原安装注销后，会跟随相同应用名和发布者的系统登记。面板显示「已跟随应用更新」及实际路径。原路径和勾选状态保留，已关闭的槽位需自行勾选。打开面板可点「刷新应用列表」立即重新检测。
 
 普通 Windows 安装也可通过卸载注册表中的 Codex 桌面名称、程序位置和同目录下的 `resources\codex.exe` 识别。便携版或未登记的安装可直接指定桌面程序。请勿将启动路径设为 `resources\codex.exe`，它是桥接所用的内置命令行程序。自定义目录失效时请修正路径或恢复自动识别。能启动桌面程序的版本仍需提供兼容的 app-server 和唤醒协议，才能自动接收提醒。
 
 ## 更新旧配置与移除
 
-升级 Mod 不会自动改写客户端文件。新版仅处理与本次读档、槽位和唤醒请求匹配的回执，DSH 和 Antigravity 的旧脚本也需要同步更新。旧版伴生脚本可能仍按旧规则唤醒，早期测试脚本还可能带有自动清理逻辑。先停用旧脚本，确认原有手动修改已备份，再对需要更新的应用点一次「配置 RimAgent 接入」。早期托管文件可能缺少内容校验。玩家自建的配置与脚本需自行更新。改端口后先重启游戏，改身份、传输或工具超时后也需重新配置相应客户端。
+升级 Mod 不会自动改写客户端文件。新版仅处理与本次读档、槽位和唤醒请求匹配的回执，DSH 和 Antigravity 的旧脚本也需要同步更新。旧版伴生脚本可能仍按旧规则唤醒，早期测试脚本还可能带有自动清理逻辑。先停用旧脚本，确认原有手动修改已备份，再对需要更新的应用点一次「配置 RimMate 接入」。早期托管文件可能缺少内容校验。玩家自建的配置与脚本需自行更新。改端口后先重启游戏，改身份、传输或工具超时后也需重新配置相应客户端。
 
-临时暂停联动可取消勾选。勾选、删槽、读档、重试及禁用 Mod 都不会增删托管接入。需要清理时先停用同一应用的其他槽位，再点「移除 RimAgent 接入」。移除后当前槽位保留并停用。可继续移除槽位，包括最后一项。玩家主动删除的槽位不会在下次启动时补回。
+临时暂停联动可取消勾选。勾选、删槽、读档、重试及禁用 Mod 都不会增删托管接入。需要清理时先停用同一应用的其他槽位，再点「移除 RimMate 接入」。移除后当前槽位保留并停用。可继续移除槽位，包括最后一项。玩家主动删除的槽位不会在下次启动时补回。
 
 ## 配置范围
 
-| 应用 | 点「配置 RimAgent 接入」后 | 保护措施 |
+| 应用 | 点「配置 RimMate 接入」后 | 保护措施 |
 |---|---|---|
-| Antigravity | 在 `.gemini/config/plugins/rimagent` 中配置 MCP 插件、桥和 PowerShell 伴生脚本 | 已有手写同名插件时跳过。仅处理已知的托管文件，保留其他文件 |
-| DeepSeek Harness | 在 DSH 主目录写入 `cordis.patch.yml`，加载 MCP 和 Cordis 插件。首次联动可注册 RimAgent 自己的 `dsh-workspace` | 保留手写或已修改的补丁。移除时保留工作区和会话 |
-| Codex Desktop | 在 Codex 主目录的 `config.toml` 中为 `rimagent` 服务的所有工具设置免审批。可选技能放在 `skills/rimworld-play` | 保留手写服务和技能、项目信任、沙盒及其他 MCP 服务的审批设置。移除接入时一并清除该规则，保留其他配置及文件编码 |
+| Antigravity | 在 `.gemini/config/plugins/rimmate` 中配置 MCP 插件、桥和 PowerShell 伴生脚本 | 已有手写同名插件时跳过。仅处理已知的托管文件，保留其他文件 |
+| DeepSeek Harness | 在 DSH 主目录写入 `cordis.patch.yml`，加载 MCP 和 Cordis 插件。首次联动可注册 RimMate 自己的 `dsh-workspace` | 保留手写或已修改的补丁。移除时保留工作区和会话 |
+| Codex Desktop | 在 Codex 主目录的 `config.toml` 中为 `rimmate` 服务的所有工具设置免审批。可选技能放在 `skills/rimworld-play` | 保留手写服务和技能、项目信任、沙盒及其他 MCP 服务的审批设置。移除接入时一并清除该规则，保留其他配置及文件编码 |
 
 **Codex 会自动允许该服务当前和后续新增的工具**，包括小人操作、建造、战斗和调试。游戏内的身份校验与防误伤规则仍然生效。此设置适用于共享该接入的所有槽位，支持 stdio 和 HTTP。
 
-旧版托管接入（包括仅调试工具免审批的版本）需重新点一次「配置 RimAgent 接入」，再刷新 Codex 的 MCP 配置或重启 Codex。手动接入可在自己的 `[mcp_servers.rimagent]` 段内设置 `default_tools_approval_mode = "approve"`。单独为某个工具指定的审批规则优先于服务默认值。
+旧版托管接入（包括仅调试工具免审批的版本）需重新点一次「配置 RimMate 接入」，再刷新 Codex 的 MCP 配置或重启 Codex。手动接入可在自己的 `[mcp_servers.rimmate]` 段内设置 `default_tools_approval_mode = "approve"`。单独为某个工具指定的审批规则优先于服务默认值。
 
 新版托管文件及配置段带有内容校验，遇到手动改写时保留用户内容。桌面端正在使用的可执行文件可能留下缓存。自定义启动路径仍需相应桌面版的配套组件，例如 Codex 内置的 app-server。
 
-## 本轮离线验证
+## 更名前的离线验证记录
 
 本轮通过隔离目录、模拟进程、模拟控件与协议替身验证桌面接入逻辑。**本轮未在真实桌面应用中重做三端登录、拉起与模型回复验收。** 游戏测试模式可以核对定向事件，但会跳过实际启动应用。以下检查可通过 `pwsh -NoProfile -File scripts/test-harness.ps1` 和 `pwsh -NoProfile -File tests/harness-wake.ps1` 复跑。
 

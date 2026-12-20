@@ -367,8 +367,14 @@ namespace RimMate.Core
                         registrationByKind[h.Kind ?? ""] = managed ? HarnessManager.ManagedConnection(h) : "";
                     }
                     Text.Font = GameFont.Tiny;
+                    string connection = managed ? registrationByKind[h.Kind ?? ""] : "";
+                    bool mismatch = managed && connection.Contains(" · ") &&
+                        !connection.EndsWith(" · " + h.EffectiveAgentId, StringComparison.OrdinalIgnoreCase);
+                    if (mismatch) GUI.color = new Color(1f, 0.73f, 0.35f);
                     Widgets.Label(new Rect(inner.x + 344f, r6 + 4f, Math.Max(0f, inner.width - 344f), 20f),
-                        managed ? "共享接入  " + registrationByKind[h.Kind ?? ""] : "未检测到托管接入，可手动复制地址");
+                        mismatch ? "身份不符，当前接入 " + connection + "，请重新配置" :
+                        managed ? "共享接入  " + connection : "未检测到托管接入，可手动复制地址");
+                    GUI.color = Color.white;
                     Text.Font = GameFont.Small;
 
                     float third = inner.width / 3f;
@@ -455,24 +461,26 @@ namespace RimMate.Core
             Widgets.Label(new Rect(footer.x, footer.y + 3f, 150f, 22f), "多开槽位（可选）：");
             GUI.color = Color.white;
 
+            // Recreating the first slot must keep its usual pawn identity. Only
+            // additional slots (or an occupied ID) need a numbered identity.
+            void AddSlot(HarnessConfig slot, string prefix)
+            {
+                int idx = HarnessManager.NextSlotNumber(cfg.Harnesses, slot.Kind, prefix);
+                slot.Id = slot.Kind + "-" + idx;
+                if (cfg.Harnesses.Exists(other => other != null &&
+                    (string.Equals(other.Kind?.Trim(), slot.Kind, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(other.EffectiveAgentId, slot.AgentId, StringComparison.OrdinalIgnoreCase))))
+                    slot.AgentId = prefix + "-" + idx;
+                slot.DisplayName += " #" + idx;
+                cfg.Harnesses.Add(slot);
+                AgentConfig.Save();
+            }
             if (Widgets.ButtonText(new Rect(footer.x + 150f, footer.y, 120f, 24f), "+ Antigravity"))
-            {
-                int idx = HarnessManager.NextSlotNumber(cfg.Harnesses, "antigravity", "agent");
-                cfg.Harnesses.Add(AgentConfig.CreateDefaultAntigravityHarness("antigravity-" + idx, "agent-" + idx, "Antigravity #" + idx, enabled: false));
-                AgentConfig.Save();
-            }
+                AddSlot(AgentConfig.CreateDefaultAntigravityHarness(), "agent");
             if (Widgets.ButtonText(new Rect(footer.x + 276f, footer.y, 138f, 24f), "+ DeepSeek Harness"))
-            {
-                int idx = HarnessManager.NextSlotNumber(cfg.Harnesses, "dsh", "deepseek");
-                cfg.Harnesses.Add(AgentConfig.CreateDefaultDshHarness("dsh-" + idx, "deepseek-" + idx, "DeepSeek Harness #" + idx, enabled: false));
-                AgentConfig.Save();
-            }
+                AddSlot(AgentConfig.CreateDefaultDshHarness(), "deepseek");
             if (Widgets.ButtonText(new Rect(footer.x + 420f, footer.y, 110f, 24f), "+ Codex"))
-            {
-                int idx = HarnessManager.NextSlotNumber(cfg.Harnesses, "codex", "gpt");
-                cfg.Harnesses.Add(AgentConfig.CreateDefaultCodexHarness("codex-" + idx, "gpt-" + idx, "Codex #" + idx, enabled: false));
-                AgentConfig.Save();
-            }
+                AddSlot(AgentConfig.CreateDefaultCodexHarness(), "gpt");
         }
 
         private void DrawPawnMultipliersTab(Rect inRect, RimMateConfigData cfg)

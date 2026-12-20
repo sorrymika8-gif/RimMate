@@ -52,10 +52,17 @@ RimMate 通过本机 MCP 协议与 HTTP + SSE 接口，把 AI 从“只会发对
 4. **开始游玩**：载入存档后按 `F8` 开关聊天窗口即可对话；想自定义小人性格，可直接用 RimTalk 原生人格编辑窗口修改并保存。
 5. **卸载清理**：想彻底移除联动配置时，在对应槽位点「移除 RimMate 接入」，不会影响你的桌面应用和已有会话。
 
+## 从 RimAgent 升级
+
+1. 在 Mod 列表中停用旧核心，启用 `rimmate.core`。若使用角色包，请同时更新到支持 RimMate 的版本。保留原数据目录和存档备份。
+2. 首次正常启动时，如果还没有 `RimMate/config.json`，核心会从可识别的 RimAgent v2 配置导入设置、绑定和对应的聊天、事件记录。旧文件保留，客户端注册和旧桌面会话关联不会自动迁移。
+3. 已有新配置但缺少历史记录时，按[旧数据合并与槽位修复](docs/release/desktop.md#旧数据合并与槽位修复)先预览。只有需要恢复指定编号槽位和旧外观设置时，才在关闭游戏后执行 `pwsh -NoProfile -File .\scripts\migrate-rimagent.ps1 -RestoreKnownSlots -RestoreAppearance -Apply`。
+4. 读档前，在每个要使用的桌面槽位核对 Agent ID，点「配置 RimMate 接入」，再刷新 MCP 或重启对应客户端。手动接入的客户端请更新服务名、工具名和桥接程序路径。读档后用 `rimmate_get_colony` 核对小人。
+
 ## 注意事项
 
 - 在配置 RimMate 接入时，Mod 会向接入的 Harness 写入一个 `skill` 文件（及配套接入配置），用来帮助 Harness 正确使用 RimMate。
-- 如果发现小人没有连接上，重启对应的 Harness 以及重启游戏即可解决。
+- 如果桌面端已启动而小人仍离线，先核对注册身份和角色绑定。只看到应用运行或消息入队时，按[桌面接入检查](docs/release/desktop.md#接入检查)排查。
 - 演示 GIF 为了直观展示 Mod 能做什么，已将 Agent 思考时的空闲片段做了剪切编辑。实际游玩中受限于 TTFT（首 Token 时延），Agent 的反应没有动图中这么快。
 - 演示中实际使用的三个 Agent 来自尚未发布的 AI 娘角色 Mod，本 Mod 不包含这三个角色（可直接绑定游戏内任意原版或 Mod 殖民者）。
 
@@ -120,4 +127,4 @@ pwsh -NoProfile -File .\scripts\test-harness.ps1
 pwsh -NoProfile -File .\scripts\package-workshop.ps1 -CoreOnly
 ```
 
-更多接口文档、架构说明与验收细节见 [docs/release/README.md](docs/release/README.md)。
+查看[桌面接入](docs/release/desktop.md)、[工具与动作](docs/release/gameplay.md)和[打包复验](docs/release/workshop.md)。更名前的候选包与验收记录保存在[历史发布清单](docs/release/README.md)。

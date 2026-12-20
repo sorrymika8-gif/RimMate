@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $tests = Join-Path (Split-Path -Parent $PSScriptRoot) 'tests'
 $pwsh = Join-Path $PSHOME 'pwsh.exe'
 foreach ($name in 'startup-lifecycle', 'character-registry', 'chat-header', 'pawn-identity',
-    'memory-pages', 'pawn-stats', 'debug-mode', 'pawn-orders', 'combat-map',
+    'memory-pages', 'legacy-data', 'pawn-stats', 'debug-mode', 'pawn-orders', 'combat-map',
     'harness-connections', 'harness-wake', 'harness-install', 'harness-locator',
     'harness-panel', 'codex-bridge', 'codex-process', 'antigravity-sidecar') {
     & $pwsh -NoProfile -NonInteractive -File (Join-Path $tests "$name.ps1")

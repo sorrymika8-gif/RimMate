@@ -68,7 +68,7 @@ namespace RimMate.Core
             // 4. Unified AI xenotype when Biotech is active
             if (ModsConfig.BiotechActive && pawn.genes != null)
             {
-                XenotypeDef aiXeno = DefDatabase<XenotypeDef>.GetNamedSilentFail("RimMate_AI_Xenotype");
+                XenotypeDef aiXeno = DefDatabase<XenotypeDef>.GetNamedSilentFail(XenotypeSaveCompatibility.CurrentName);
                 if (aiXeno != null && pawn.genes.Xenotype != aiXeno)
                 {
                     pawn.genes.SetXenotype(aiXeno);

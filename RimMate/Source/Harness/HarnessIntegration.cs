@@ -148,13 +148,6 @@ namespace RimMate.Harness
             finally { if (File.Exists(tmp)) File.Delete(tmp); }
         }
 
-        private static bool WriteTextIfChanged(string path, string content)
-        {
-            string previous = File.Exists(path) ? File.ReadAllText(path, Encoding.UTF8) : null;
-            ReplaceText(path, previous, content);
-            return previous != content;
-        }
-
         private static string ComputeShortSha256(string filePath)
         {
             using (var sha = SHA256.Create())
@@ -168,7 +161,7 @@ namespace RimMate.Harness
             }
         }
 
-        private static string StageMcpBridgeExecutable(string targetDir)
+        private static string StageMcpBridgeExecutable(string targetDir, IntegrationFiles files = null)
         {
             string src = Path.Combine(CompanionDir, "RimMateMcp.exe");
             if (!File.Exists(src)) return "";
@@ -176,8 +169,13 @@ namespace RimMate.Harness
             {
                 string rev = ComputeShortSha256(src);
                 string path = Path.Combine(targetDir, "RimMateMcp-" + rev + ".exe");
-                Directory.CreateDirectory(targetDir);
-                if (!File.Exists(path)) File.Copy(src, path, overwrite: false);
+                if (files == null) Directory.CreateDirectory(targetDir);
+                else files.EnsureDirectory(targetDir);
+                if (!File.Exists(path))
+                {
+                    File.Copy(src, path, overwrite: false);
+                    files?.TrackNewBridge(path);
+                }
                 return ComputeShortSha256(path) == rev ? path : "";
             }
             catch (Exception e)
@@ -284,10 +282,11 @@ namespace RimMate.Harness
             }
             string agentId = cfg.EffectiveAgentId;
             string sidecarDir = Path.Combine(AntigravityPluginDir, "sidecars", "auto-connect");
-            Directory.CreateDirectory(sidecarDir);
-
             CheckAntigravityFiles();
-            string stagedBridgeExe = cfg.PreferHttp ? null : StageMcpBridgeExecutable(AntigravityBridgeDir);
+            using var files = new IntegrationFiles();
+            bool migrated = ArchiveLegacyAntigravity(files);
+            files.EnsureDirectory(sidecarDir);
+            string stagedBridgeExe = cfg.PreferHttp ? null : StageMcpBridgeExecutable(AntigravityBridgeDir, files);
             bool anyChanged = false;
 
             string pj = JsonCodec.Serialize(new
@@ -297,7 +296,7 @@ namespace RimMate.Harness
                 version = "2.5.0",
                 description = "Always-online native Stdio MCP bridge + PowerShell sidecar for RimMate RimWorld mod (zero node.exe).",
             }, pretty: true);
-            anyChanged |= WriteTextIfChanged(Path.Combine(AntigravityPluginDir, "plugin.json"), pj);
+            anyChanged |= files.Write(Path.Combine(AntigravityPluginDir, "plugin.json"), pj);
 
             object rimmateServerCfg = !string.IsNullOrEmpty(stagedBridgeExe)
                 ? (object)new
@@ -321,13 +320,13 @@ namespace RimMate.Harness
                     ["rimmate"] = rimmateServerCfg,
                 },
             }, pretty: true);
-            anyChanged |= WriteTextIfChanged(Path.Combine(AntigravityPluginDir, "mcp_config.json"), mcpJson);
+            anyChanged |= files.Write(Path.Combine(AntigravityPluginDir, "mcp_config.json"), mcpJson);
 
             string srcAutoPs1 = Path.Combine(CompanionDir, "auto-connect.ps1");
             if (File.Exists(srcAutoPs1))
             {
                 string localSidecarScript = Path.Combine(sidecarDir, "auto-connect.ps1");
-                anyChanged |= WriteTextIfChanged(localSidecarScript, File.ReadAllText(srcAutoPs1, Encoding.UTF8));
+                anyChanged |= files.Write(localSidecarScript, File.ReadAllText(srcAutoPs1, Encoding.UTF8));
                 string psExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System) ?? @"C:\Windows\System32",
                     @"WindowsPowerShell\v1.0\powershell.exe");
                 if (!File.Exists(psExe)) psExe = "powershell.exe";
@@ -345,23 +344,25 @@ namespace RimMate.Harness
                     },
                     restart_policy = "always",
                 }, pretty: true);
-                anyChanged |= WriteTextIfChanged(Path.Combine(sidecarDir, "sidecar.json"), sidecarJson);
+                anyChanged |= files.Write(Path.Combine(sidecarDir, "sidecar.json"), sidecarJson);
             }
 
             var hashes = new Dictionary<string, string>();
             foreach (string name in PluginFiles)
                 hashes[name] = Digest(File.ReadAllText(Path.Combine(AntigravityPluginDir, name), Encoding.UTF8));
-            anyChanged |= WriteTextIfChanged(AntigravityManagedMarkerPath, JsonCodec.Serialize(new
+            anyChanged |= files.Write(AntigravityManagedMarkerPath, JsonCodec.Serialize(new
             {
                 managedBy = "rimmate.core",
                 managedPluginDir = AntigravityPluginDir,
                 hashes,
             }, pretty: true));
+            files.Commit();
 
             detail = !string.IsNullOrEmpty(stagedBridgeExe)
                 ? "已写入 Antigravity 桌面版常驻 MCP 桥接插件（零 Node.js + 原生 Sidecar）"
                 : "已写入 Antigravity 桌面版直连插件（Streamable HTTP MCP + 原生 Sidecar）";
             detail += TransportDetail(cfg, stagedBridgeExe);
+            if (migrated) detail += "，已迁移旧版插件，请重启 Antigravity";
             if (anyChanged)
                 AgentLog.Info("Installed/updated Antigravity plugin (bridge=" + (!string.IsNullOrEmpty(stagedBridgeExe) ? Path.GetFileName(stagedBridgeExe) : "http") + ") -> " + AntigravityPluginDir);
             return true;
@@ -390,7 +391,8 @@ namespace RimMate.Harness
             string agentId = cfg.EffectiveAgentId;
             Directory.CreateDirectory(DshHomeDir);
             string previous = File.Exists(DshHomePatchPath) ? File.ReadAllText(DshHomePatchPath, Encoding.UTF8) : null;
-            if (previous != null) CheckDshPatch(previous);
+            bool migrated = IsLegacyDshPatch(previous);
+            if (previous != null && !migrated) CheckDshPatch(previous);
 
             string dshWorkDir = Path.Combine(AgentConfig.RootDir, "dsh-workspace");
             Directory.CreateDirectory(dshWorkDir);
@@ -475,6 +477,7 @@ namespace RimMate.Harness
                 ? "已写入 ~/.dsh/cordis.patch.yml（DSH 桌面版常驻 MCP 桥接 + 自动对话插件）"
                 : "已写入 ~/.dsh/cordis.patch.yml（DSH 桌面版直连 Streamable HTTP MCP + 自动对话插件）";
             detail += TransportDetail(cfg, stagedBridgeExe);
+            if (migrated) detail += "，已迁移旧版接入，请重启 DeepSeek Harness";
             return true;
         }
 
@@ -491,6 +494,11 @@ namespace RimMate.Harness
 
             string existing = File.Exists(CodexConfigPath) ? File.ReadAllText(CodexConfigPath, Encoding.UTF8) : null;
             string stripped = StripManagedCodexBlock(existing);
+            string withoutLegacy = StripManagedCodexBlock(stripped, legacyName: true);
+            bool migrated = stripped != withoutLegacy;
+            stripped = withoutLegacy;
+            if (Regex.IsMatch(stripped, @"(?m)^[ \t]*# rimagent-managed-(?:begin|end)\b"))
+                throw new IOException("Codex 的旧版配置段不完整，已保留原配置");
             if (Regex.IsMatch(stripped, @"(?m)^[ \t]*(?:# rimmate-managed-(?:begin|end)\b|\[?[ \t]*[""']?mcp_servers[""']?[ \t]*\.[ \t]*[""']?rimmate[""']?[ \t]*(?:\.|\]|=))"))
             {
                 detail = "跳过写入 ~/.codex/config.toml（检测到手工配置的 [mcp_servers.rimmate]，避免覆盖）";
@@ -515,18 +523,21 @@ namespace RimMate.Harness
             ReplaceText(CodexConfigPath, existing, stripped + (addLine ? "\n" : "") + block);
 
             detail = "已配置 Codex 接入，所有 RimMate 工具免审批" + TransportDetail(cfg, stagedBridgeExe);
+            if (migrated) detail += "，已迁移旧版接入，请重启 Codex";
             // The skill is optional. A conflicting or locked skill must not cause the UI to
             // report a failed MCP registration after that registration has already succeeded.
             try
             {
                 string src = Path.Combine(CompanionDir, "skills", "rimworld-play", "SKILL.md");
-                if (File.Exists(src) && (!Directory.Exists(CodexSkillDir) || IsManagedCodexSkill()))
+                using var files = new IntegrationFiles();
+                if (File.Exists(src) && (!Directory.Exists(CodexSkillDir) || IsManagedCodexSkill() || ArchiveLegacySkill(files)))
                 {
                     string text = File.ReadAllText(src, Encoding.UTF8);
                     string persona = CharacterModRegistry.BuildSkillSystemPromptSection(agentId, "codex");
                     if (!string.IsNullOrWhiteSpace(persona)) text = text.TrimEnd() + "\n" + persona;
-                    WriteTextIfChanged(CodexSkillPath, text);
-                    WriteTextIfChanged(CodexSkillMarkerPath, "managedBy=rimmate.core\nsha256=" + Digest(text) + "\n");
+                    files.Write(CodexSkillPath, text);
+                    files.Write(CodexSkillMarkerPath, "managedBy=rimmate.core\nsha256=" + Digest(text) + "\n");
+                    files.Commit();
                 }
                 else detail += "，保留现有技能目录";
             }
@@ -538,18 +549,20 @@ namespace RimMate.Harness
             return true;
         }
 
-        private static string StripManagedCodexBlock(string content)
+        private static string StripManagedCodexBlock(string content, bool legacyName = false)
         {
             if (string.IsNullOrEmpty(content)) return "";
-            Match match = ManagedCodexBlock.Match(content);
+            Match match = (legacyName ? LegacyCodexBlock : ManagedCodexBlock).Match(content);
             if (!match.Success) return content;
-            int end = match.Value.LastIndexOf(ManagedTomlEnd, StringComparison.Ordinal);
+            string beginTag = legacyName ? "# rimagent-managed-begin" : ManagedTomlBegin;
+            string endTag = legacyName ? "# rimagent-managed-end" : ManagedTomlEnd;
+            int end = match.Value.LastIndexOf(endTag, StringComparison.Ordinal);
             int firstLine = match.Value.IndexOf('\n');
             string header = match.Value.Substring(0, firstLine).TrimEnd('\r');
             string body = match.Value.Substring(firstLine + 1, end - firstLine - 1);
             bool separator = header.EndsWith(" separator", StringComparison.Ordinal);
-            bool verified = header == ManagedTomlBegin + " sha256=" + Digest(body) + (separator ? " separator" : "");
-            if (!verified)
+            bool verified = header == beginTag + " sha256=" + Digest(body) + (separator ? " separator" : "");
+            if (!verified && !legacyName)
             {
                 // Older builds wrote a fixed section, sometimes including only their own project.
                 string workspace = Path.Combine(AgentConfig.RootDir, "codex-workspace");
@@ -565,7 +578,7 @@ namespace RimMate.Harness
                     Regex.IsMatch(legacy, @"\A\[mcp_servers\.rimmate\]\n(?:url = [^\n]+|command = [^\n]+\nargs = [^\n]+)\nstartup_timeout_sec = 30\ntool_timeout_sec = 360\ndefault_tools_approval_mode = ""approve""\n\z");
             }
             if (!verified || match.NextMatch().Success)
-                throw new IOException("Codex 的 RimMate 配置段已被修改或重复，已保留原配置");
+                throw new IOException("Codex 的托管配置段已被修改或重复，已保留原配置");
             int start = match.Index;
             if (separator && start > 0 && content[start - 1] == '\n' &&
                 (match.Index + match.Length == content.Length || content[match.Index + match.Length] == '\n'))
