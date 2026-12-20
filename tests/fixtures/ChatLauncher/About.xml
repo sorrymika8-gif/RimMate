@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>RimAgent chat launch probe (isolated quicktest only)</name>
-  <author>RimAgent tests</author>
-  <packageId>rimagent.tests.chatlauncher</packageId>
+  <name>RimMate chat launch probe (isolated quicktest only)</name>
+  <author>RimMate tests</author>
+  <packageId>rimmate.tests.chatlauncher</packageId>
   <supportedVersions><li>1.7</li></supportedVersions>
   <loadAfter>
     <li>brrainz.harmony</li>
-    <li>rimagent.core</li>
+    <li>rimmate.core</li>
   </loadAfter>
 </ModMetaData>

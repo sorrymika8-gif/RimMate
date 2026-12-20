@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 
 const file = path => new URL('../' + path, import.meta.url)
 const read = path => readFileSync(file(path), 'utf8')
-const catalog = read('RimAgent/Source/Transport/McpToolCatalog.cs')
+const catalog = read('RimMate/Source/Transport/McpToolCatalog.cs')
 const quoted = s => Array.from(s.matchAll(/"([\w]+)"/g), m => m[1])
 const sorted = a => [...a].sort()
 const native = new Map()
@@ -29,13 +29,13 @@ for (const section of catalog.split(/\bToolDef\(\s*"/).slice(1)) {
 }
 
 test('every action and query in the native catalog reaches a game handler and vice versa', () => {
-  const actions = Array.from(read('RimAgent/Source/Actions/ActionRouter.cs')
+  const actions = Array.from(read('RimMate/Source/Actions/ActionRouter.cs')
     .matchAll(/(?:case |action == )"(\w+)"/g), m => m[1])
-  const kinds = Array.from(read('RimAgent/Source/Perception/ColonyQuery.cs')
+  const kinds = Array.from(read('RimMate/Source/Perception/ColonyQuery.cs')
     .matchAll(/"(\w+)" => Query/g), m => m[1])
   const entries = [...native.values()].flatMap(t => t.props.action?.enum || [])
   assert.deepEqual(sorted(actions), sorted([...entries, 'say', 'prioritize']))
-  assert.deepEqual(sorted(kinds), sorted(native.get('rimagent_query').props.kind.enum))
+  assert.deepEqual(sorted(kinds), sorted(native.get('rimmate_query').props.kind.enum))
   assert.equal(actions.length, 54)
   assert.equal(kinds.length, 10)
 })
@@ -65,8 +65,8 @@ async function start(t, agentId, multiple = false) {
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
-  const child = spawn(process.execPath, [fileURLToPath(file('RimAgentMCP/server.js'))], {
-    env: { ...process.env, USERPROFILE: '', RIMAGENT_ID: agentId, RIMAGENT_URL: 'http://127.0.0.1:' + server.address().port },
+  const child = spawn(process.execPath, [fileURLToPath(file('RimMateMCP/server.js'))], {
+    env: { ...process.env, USERPROFILE: '', RIMMATE_ID: agentId, RIMMATE_URL: 'http://127.0.0.1:' + server.address().port },
     windowsHide: true,
   })
   t.after(() => {
@@ -87,7 +87,7 @@ async function start(t, agentId, multiple = false) {
   }
   const call = async (name, args = {}) => JSON.parse((await rpc('tools/call', { name, arguments: args })).content[0].text)
   const init = await rpc('initialize')
-  await call('rimagent_health')
+  await call('rimmate_health')
   assert.equal(streams.length, 1)
   return { paths, writes, streams, stream: streams[0], call, rpc, init, agent }
 }
@@ -102,7 +102,7 @@ test('Node stdio and native catalog expose the same 19 tools and parameters', { 
   const { tools } = await rpc('tools/list')
   assert.equal(tools.length, 19)
   assert.deepEqual(sorted(tools.map(x => x.name)), sorted(native.keys()))
-  const debug = tools.find(t => t.name === 'rimagent_debug').inputSchema
+  const debug = tools.find(t => t.name === 'rimmate_debug').inputSchema
   assert.deepEqual(sorted(Object.keys(debug.properties)), ['action', 'agentId', 'def', 'enabled', 'mapId', 'preview', 'rot', 'stuff', 'stuffPolicy', 'thingId', 'x', 'z'])
   assert.deepEqual(debug.required, ['action'])
   for (const { name, inputSchema, annotations } of tools) {
@@ -114,10 +114,10 @@ test('Node stdio and native catalog expose the same 19 tools and parameters', { 
     assert.deepEqual(actual, props, name)
     assert.deepEqual(inputSchema.required || [], required, name)
     assert.equal(annotations.readOnlyHint, readOnly, name)
-    assert.equal(annotations.destructiveHint, !readOnly && !['rimagent_wait_for_event','rimagent_say'].includes(name), name)
+    assert.equal(annotations.destructiveHint, !readOnly && !['rimmate_wait_for_event','rimmate_say'].includes(name), name)
   }
   const bill = { action: 'remove_bill', index: 2, workbenchId: 'test', recipe: 'fixture' }
-  await call('rimagent_craft', bill)
+  await call('rimmate_craft', bill)
   assert.equal(paths.at(-1), '/api/v1/actions')
   assert.deepEqual(writes.at(-1), { ...bill, agentId: 'one' })
 })
@@ -125,31 +125,31 @@ test('Node stdio and native catalog expose the same 19 tools and parameters', { 
 test('targeting and follow-up dialogue survive stdio; debug actions are isolated', { timeout: 10000 }, async t => {
   const { call, writes } = await start(t, 'one')
   for (const [name, args] of [
-    ['rimagent_colony', { action: 'invoke_gizmo', thingId: 'pawn', index: 7, x: 108, z: 115 }],
-    ['rimagent_pawn', { action: 'exec_dialog', dialogId: 'current', index: 3, labelKeyword: '断开连接' }],
-    ['rimagent_debug', { action: 'debug_status' }],
-    ['rimagent_debug', { action: 'debug_set_mode', enabled: true }],
-    ['rimagent_debug', { action: 'debug_build_comms', preview: true, x: 42, z: 42 }],
-    ['rimagent_debug', { action: 'debug_build_comms', x: 42, z: 42 }],
-    ['rimagent_debug', { action: 'debug_build_comms', x: 48, z: 42, rot: 'North' }],
+    ['rimmate_colony', { action: 'invoke_gizmo', thingId: 'pawn', index: 7, x: 108, z: 115 }],
+    ['rimmate_pawn', { action: 'exec_dialog', dialogId: 'current', index: 3, labelKeyword: '断开连接' }],
+    ['rimmate_debug', { action: 'debug_status' }],
+    ['rimmate_debug', { action: 'debug_set_mode', enabled: true }],
+    ['rimmate_debug', { action: 'debug_build_comms', preview: true, x: 42, z: 42 }],
+    ['rimmate_debug', { action: 'debug_build_comms', x: 42, z: 42 }],
+    ['rimmate_debug', { action: 'debug_build_comms', x: 48, z: 42, rot: 'North' }],
   ]) {
     assert.equal((await call(name, args)).ok, true)
     assert.deepEqual(writes.at(-1), { ...args, agentId: 'one' })
   }
   const before = writes.length
-  assert.equal((await call('rimagent_build', { action: ' Debug_set_mode ', enabled: true })).ok, false)
-  assert.equal((await call('rimagent_debug', { action: 'move_to' })).ok, false)
-  assert.equal((await call('rimagent_debug', { action: 'debug_status', agentId: 'two' })).ok, false)
+  assert.equal((await call('rimmate_build', { action: ' Debug_set_mode ', enabled: true })).ok, false)
+  assert.equal((await call('rimmate_debug', { action: 'move_to' })).ok, false)
+  assert.equal((await call('rimmate_debug', { action: 'debug_status', agentId: 'two' })).ok, false)
   assert.equal(writes.length, before)
 })
 
 test('current pawn, edits, cleared role and unbind survive Node stdio without static instructions', { timeout: 10000 }, async t => {
   const { agent, call, stream, paths } = await start(t, 'one')
-  const current = async () => (await call('rimagent_get_colony')).myAgent
+  const current = async () => (await call('rimmate_get_colony')).myAgent
   assert.deepEqual(await current(), agent)
   agent.systemPrompt = 'New text from either RimTalk entry'
   stream.write('event: persona_changed\ndata: {"sessionId":"first","seq":1}\n\n')
-  const batch = await call('rimagent_wait_for_event', { timeoutSec: 2 })
+  const batch = await call('rimmate_wait_for_event', { timeoutSec: 2 })
   assert.equal(batch.events[0].event, 'persona_changed')
   assert.deepEqual(await current(), agent)
   agent.pawn = { thingId: 'pawn-B' }
@@ -169,13 +169,13 @@ test('default stays unassigned when two installed roles have their own names', {
 test('an explicit slot receives edits between its first pawn lookup and event wait', { timeout: 10000 }, async t => {
   const { paths, streams, call } = await start(t, 'one')
   const other = { agentId: 'two' }
-  await call('rimagent_get_colony', other)
+  await call('rimmate_get_colony', other)
   assert.ok(paths.includes('/api/v1/events/stream?agentId=two'))
   streams[1].write('event: persona_changed\ndata: {"sessionId":"first","seq":1}\n\n')
-  const batch = await call('rimagent_wait_for_event', { ...other, timeoutSec: 2 })
+  const batch = await call('rimmate_wait_for_event', { ...other, timeoutSec: 2 })
   assert.equal(batch.agentId, other.agentId)
   assert.equal(batch.events[0].event, 'persona_changed')
-  assert.equal((await call('rimagent_health')).bufferedEvents, 0)
+  assert.equal((await call('rimmate_health')).bufferedEvents, 0)
 })
 
 test('an unrelated agent receives no persona, and reloading discards stale messages', { timeout: 10000 }, async t => {
@@ -184,12 +184,12 @@ test('an unrelated agent receives no persona, and reloading discards stale messa
   const emit = (event, sessionId, seq) => 'event: ' + event + '\r\ndata: ' + JSON.stringify({ sessionId, seq }) + '\r\n\r\n'
   stream.write(emit('player_chat', 'first', 1) + emit('colony_unloaded', 'first', 2) +
     emit('colony_loaded', 'next', 3) + emit('player_chat', 'first', 4) + emit('player_chat', 'next', 5))
-  const batch = await call('rimagent_wait_for_event', { timeoutSec: 2 })
+  const batch = await call('rimmate_wait_for_event', { timeoutSec: 2 })
   assert.equal(batch.triggered, true)
   assert.deepEqual(batch.events.map(e => e.data.seq), [3, 5])
   stream.end()
   for (let i = 0; i < 20; ++i) {
-    if (!(await call('rimagent_health')).sseConnected) return
+    if (!(await call('rimmate_health')).sseConnected) return
     await new Promise(resolve => setTimeout(resolve, 10))
   }
   assert.fail('a clean SSE EOF must mark the channel disconnected')

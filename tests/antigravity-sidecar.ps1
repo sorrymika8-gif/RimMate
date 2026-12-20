@@ -1,7 +1,7 @@
 ﻿# Offline, no RimWorld, Antigravity, HTTP, user settings or test dependencies.
 # powershell.exe -NoProfile -File tests\antigravity-sidecar.ps1
 $ErrorActionPreference = 'Stop'
-$path = Join-Path $PSScriptRoot '..\RimAgentMCP\auto-connect.ps1'
+$path = Join-Path $PSScriptRoot '..\RimMateMCP\auto-connect.ps1'
 $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$errors)
 if ($errors) { throw ($errors -join [Environment]::NewLine) }
@@ -21,21 +21,21 @@ function Check([bool]$ok, [string]$name) {
 Check ($ast.Extent.Text -notmatch '(?i)\b(?:Remove-Item|Set-Content|Add-Content|Copy-Item|Move-Item|New-Item)\b|::(?:Delete|Replace|WriteAll\w+|CreateDirectory|Copy|Move)\(') 'no desktop file mutations'
 $legacySlot = @{ agentId = 'custom'; targetPawnHint = 'old-pawn'; characterDisplayName = 'old-name'; systemPrompt = 'old-persona' }
 foreach ($prompt in @((Build-BootstrapPrompt 'home' 'c' $legacySlot 'load'), (Build-ResumePrompt 'home' 'c' $legacySlot 'chat'))) {
-    Check ($prompt.Contains('rimagent_get_colony(agentId="custom")') -and $prompt.Contains('myAgent.systemPrompt') -and
+    Check ($prompt.Contains('rimmate_get_colony(agentId="custom")') -and $prompt.Contains('myAgent.systemPrompt') -and
         $prompt.Contains('persona_changed')) 'refresh the current pawn on entry and edit'
     Check ($prompt -notmatch 'old-(?:name|pawn|persona)') 'ignore legacy persona in the harness snapshot'
 }
 $ManagedMarker = ''
-Check (-not (Test-RimAgentDisabled)) 'manual sidecar without a marker'
+Check (-not (Test-RimMateDisabled)) 'manual sidecar without a marker'
 $fixture = Join-Path $PSScriptRoot ('sidecar-' + [Guid]::NewGuid().ToString('N'))
 try {
     $plugin = Join-Path $fixture 'plugin[local]'
     $skill = Join-Path $fixture 'skill'
     [IO.Directory]::CreateDirectory($plugin) | Out-Null
     [IO.Directory]::CreateDirectory($skill) | Out-Null
-    $ManagedMarker = Join-Path $plugin '.rimagent-managed'
+    $ManagedMarker = Join-Path $plugin '.rimmate-managed'
     $files = @{
-        managedBy = 'rimagent.core'
+        managedBy = 'rimmate.core'
         modsConfigPath = Join-Path $fixture 'ModsConfig.xml'
         managedPluginDir = $plugin
         managedCodexConfigPath = Join-Path $fixture 'config.toml'
@@ -47,22 +47,22 @@ try {
     [IO.File]::WriteAllText((Join-Path $plugin 'notes'), 'manual')
     [IO.File]::WriteAllText((Join-Path $skill 'notes'), 'manual')
     [IO.File]::WriteAllText((Join-Path $skill 'SKILL.md'), 'fixture')
-    [IO.File]::WriteAllText((Join-Path $skill '.rimagent-managed'), 'managedBy=rimagent.core')
-    [IO.File]::WriteAllText($files.managedDshPatchPath, '# rimagent-managed')
+    [IO.File]::WriteAllText((Join-Path $skill '.rimmate-managed'), 'managedBy=rimmate.core')
+    [IO.File]::WriteAllText($files.managedDshPatchPath, '# rimmate-managed')
     $original = "setting = '''start`n`n`nend'''`n"
-    $block = "# rimagent-managed-begin (auto-cleaned when RimAgent is disabled)`n[mcp_servers.rimagent]`nurl = 'fixture'`n# rimagent-managed-end`n"
+    $block = "# rimmate-managed-begin (auto-cleaned when RimMate is disabled)`n[mcp_servers.rimmate]`nurl = 'fixture'`n# rimmate-managed-end`n"
     [IO.File]::WriteAllText($files.managedCodexConfigPath, $original + $block)
     [IO.File]::WriteAllText($files.modsConfigPath, '<ModsConfigData><activeMods>')
-    Check (-not (Test-RimAgentDisabled)) 'partial XML ignored'
-    foreach ($entry in @('rimagent.core', 'rimagent.core_steam', 'other')) {
+    Check (-not (Test-RimMateDisabled)) 'partial XML ignored'
+    foreach ($entry in @('rimmate.core', 'rimmate.core_steam', 'other')) {
         [IO.File]::WriteAllText($files.modsConfigPath, "<ModsConfigData><activeMods><li>$entry</li></activeMods></ModsConfigData>")
-        Check ((Test-RimAgentDisabled) -eq ($entry -eq 'other')) "read-only disable check for $entry"
+        Check ((Test-RimMateDisabled) -eq ($entry -eq 'other')) "read-only disable check for $entry"
     }
     Check ([IO.File]::ReadAllText($files.managedCodexConfigPath) -ceq ($original + $block)) 'full TOML including legacy block preserved'
-    Check ([IO.File]::ReadAllText($files.managedDshPatchPath) -ceq '# rimagent-managed') 'legacy YAML preserved'
+    Check ([IO.File]::ReadAllText($files.managedDshPatchPath) -ceq '# rimmate-managed') 'legacy YAML preserved'
     Check ([IO.File]::Exists((Join-Path $plugin 'notes')) -and [IO.File]::Exists((Join-Path $skill 'notes'))) 'custom files preserved'
     Check ([IO.File]::Exists((Join-Path $plugin 'plugin.json')) -and [IO.File]::Exists((Join-Path $skill 'SKILL.md'))) 'legacy plugin and skill preserved'
-    Check ([IO.File]::Exists($ManagedMarker) -and [IO.File]::Exists((Join-Path $skill '.rimagent-managed'))) 'legacy markers preserved'
+    Check ([IO.File]::Exists($ManagedMarker) -and [IO.File]::Exists((Join-Path $skill '.rimmate-managed'))) 'legacy markers preserved'
 } finally {
     $target = (Resolve-Path -LiteralPath $fixture).Path
     if ([IO.Path]::GetDirectoryName($target) -eq $PSScriptRoot -and [IO.Path]::GetFileName($target) -match '^sidecar-[a-f0-9]{32}$') {

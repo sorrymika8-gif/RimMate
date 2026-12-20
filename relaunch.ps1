@@ -1,4 +1,4 @@
-﻿# 等游戏退出后：编译并安装 RimAgent -> 启动游戏
+﻿# 等游戏退出后：编译并安装 RimMate -> 启动游戏
 # 用法：.\relaunch.ps1 [-NoLaunch] [-RimWorld <路径>]
 param(
     [switch]$NoLaunch,
@@ -14,7 +14,7 @@ if ($proc) {
 }
 
 Start-Sleep -Milliseconds 800
-& (Join-Path $PSScriptRoot 'build.ps1') -RimWorld $RimWorld -Only RimAgent
+& (Join-Path $PSScriptRoot 'build.ps1') -RimWorld $RimWorld -Only RimMate
 Write-Host '--- installed ---'
 
 if (-not $NoLaunch) {

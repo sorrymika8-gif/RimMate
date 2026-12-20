@@ -2,7 +2,7 @@
 # Exercise the production IMGUI method one frame at a time. No Unity, desktop
 # clients, real clipboard, registry or config files are involved.
 $ErrorActionPreference = 'Stop'
-$source = Join-Path $PSScriptRoot '..\RimAgent\Source'
+$source = Join-Path $PSScriptRoot '..\RimMate\Source'
 $settings = Get-Content -Raw -LiteralPath (Join-Path $source 'Core\ModSettings.cs')
 $manager = Get-Content -Raw -LiteralPath (Join-Path $source 'Harness\HarnessManager.cs')
 $config = Get-Content -Raw -LiteralPath (Join-Path $source 'Core\AgentConfig.cs')
@@ -20,13 +20,13 @@ using System.Collections.Generic;
 using System.Linq;
 namespace PanelTests {
     $($config.Substring($config.IndexOf('public sealed class HarnessConfig'), $config.IndexOf('public sealed class HarnessSessionRecord') - $config.IndexOf('public sealed class HarnessConfig')))
-    class RimAgentConfigData {
+    class RimMateConfigData {
         public bool AutoStartHarness;
         public List<HarnessConfig> Harnesses = new List<HarnessConfig>();
     }
     static class AgentConfig {
         public const int EffectivePort = 28123;
-        public static RimAgentConfigData Current = new RimAgentConfigData();
+        public static RimMateConfigData Current = new RimMateConfigData();
         public static List<string> Saves = new List<string>();
         public static void Save() => Saves.Add(string.Join(",", Current.Harnesses.Select(h => h.Id + "=" + h.Enabled)));
         public static int Refreshes;
@@ -139,7 +139,7 @@ namespace PanelTests {
         readonly Dictionary<string, bool> managedByKind = new(StringComparer.OrdinalIgnoreCase);
         $(Get-PanelMember $settings DrawHarnessesTab)
 
-        const string Configure = "配置 RimAgent 接入", Remove = "移除 RimAgent 接入";
+        const string Configure = "配置 RimMate 接入", Remove = "移除 RimMate 接入";
         int checks;
         void Check(bool ok, string description) {
             checks++;
@@ -196,7 +196,7 @@ namespace PanelTests {
             const string expected = "http://127.0.0.1:28123/mcp?agentId=%E4%BC%99%E4%BC%B4%201%262";
             Check(GUIUtility.systemCopyBuffer == expected, "Incorrect encoded MCP address");
             Check(Widgets.Labels.Any(l => l.Contains(expected)), "Displayed and copied MCP addresses differ");
-            Check(Widgets.Labels.Any(l => l.Contains("自动允许所有 RimAgent 工具")), "Codex approval scope not visible before setup");
+            Check(Widgets.Labels.Any(l => l.Contains("自动允许所有 RimMate 工具")), "Codex approval scope not visible before setup");
             Check(!Widgets.Checkboxes.Contains("忙时也投递提醒") && first.NotifyBusy &&
                 Widgets.Labels.Any(l => l.Contains("排队")), "Codex should describe its queue and hide the unused busy toggle");
             Check(Widgets.Labels.Contains("工具超时秒数"), "Codex timeout hidden");
@@ -237,7 +237,7 @@ namespace PanelTests {
             Frame("高级 ▾");
             Frame();
             Check(Widgets.Buttons.Contains("移除槽位"), "Player cannot remove last slot");
-            Check(!Widgets.Labels.Any(l => l.Contains("自动允许所有 RimAgent 工具")), "Codex approval notice shown on DSH");
+            Check(!Widgets.Labels.Any(l => l.Contains("自动允许所有 RimMate 工具")), "Codex approval notice shown on DSH");
             Frame("忙时也投递提醒");
             Check(slots[0].NotifyBusy && Widgets.Labels.Contains("工具超时秒数"), "DSH busy toggle or timeout missing");
             Frame("+ Codex");

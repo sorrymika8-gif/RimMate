@@ -4,7 +4,7 @@ using HarmonyLib;
 using UnityEngine;
 using Verse;
 
-namespace RimAgentTests.ChatLauncher
+namespace RimMateTests.ChatLauncher
 {
     // A separate test-only mod. Exercise normal startup, including AutoOpenChat.
     [StaticConstructorOnStartup]
@@ -13,17 +13,17 @@ namespace RimAgentTests.ChatLauncher
         static Entry()
         {
             if (!GenCommandLine.CommandLineArgPassed("quicktest") ||
-                !GenCommandLine.CommandLineArgPassed("rimagent-ui-probe")) return;
-            if (GenCommandLine.CommandLineArgPassed("rimagent-test"))
+                !GenCommandLine.CommandLineArgPassed("rimmate-ui-probe")) return;
+            if (GenCommandLine.CommandLineArgPassed("rimmate-test"))
             {
-                Probe.Write("FAIL normal chat startup requires omitting -rimagent-test");
+                Probe.Write("FAIL normal chat startup requires omitting -rimmate-test");
                 return;
             }
             try
             {
-                Probe.Chat = AccessTools.TypeByName("RimAgent.UI.ChatRoomWindow");
+                Probe.Chat = AccessTools.TypeByName("RimMate.UI.ChatRoomWindow");
                 Probe.Write("Started " + Probe.Chat.Module.ModuleVersionId);
-                var harmony = new Harmony("rimagent.tests.chatlauncher");
+                var harmony = new Harmony("rimmate.tests.chatlauncher");
                 harmony.Patch(AccessTools.Method(Probe.Chat, "DoWindowContents"),
                     postfix: new HarmonyMethod(typeof(Probe), nameof(Probe.Drawn)));
                 foreach (var method in AccessTools.GetDeclaredMethods(typeof(WidgetRow)))
@@ -54,7 +54,7 @@ namespace RimAgentTests.ChatLauncher
         public static void ButtonDrawn(object[] __args, ref bool __result)
         {
             if ((phase != 1 && phase != 2) || Event.current?.type != EventType.Repaint) return;
-            if (__args.Length < 2 || !(__args[1] is string tip) || !tip.Contains("RimAgent")) return;
+            if (__args.Length < 2 || !(__args[1] is string tip) || !tip.Contains("RimMate")) return;
             if (!(__args[0] is string text) || !(text == "聊天" || text.StartsWith("聊天 "))) return;
             buttonDrawn = true;
             if (phase == 2 && !buttonActivated)
@@ -99,7 +99,7 @@ namespace RimAgentTests.ChatLauncher
                 switch (phase++)
                 {
                     case 0:
-                        if (GenCommandLine.CommandLineArgPassed("rimagent-expect-closed"))
+                        if (GenCommandLine.CommandLineArgPassed("rimmate-expect-closed"))
                             Check(win == null && drawn == null, "explicit opt-out");
                         else
                         {

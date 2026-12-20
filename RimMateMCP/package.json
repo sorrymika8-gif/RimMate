@@ -1,0 +1,10 @@
+{
+  "name": "rimmate-mcp",
+  "version": "2.5.0",
+  "description": "Thin zero-dependency MCP Server for RimMate v2",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "mcp": "node server.js"
+  }
+}

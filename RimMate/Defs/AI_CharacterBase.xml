@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Unified AI Xenotype shared by all RimMate character mods (gemini, deepseek, gpt, glm, kimi, claude, ...) -->
+  <XenotypeDef MayRequire="Ludeon.RimWorld.Biotech">
+    <defName>RimMate_AI_Xenotype</defName>
+    <label>人工智能</label>
+    <description>由人工智能核心驱动的拟人机械体种族。拥有近乎无限的运行寿命、恒定不变的少女形态与出众容貌，所有接入 RimMate 的 AI 伙伴角色均统一归属此种族。</description>
+    <descriptionShort>拟人化人工智能机械体种族，永葆青春且容貌出众。</descriptionShort>
+    <iconPath>UI/Icons/Xenotypes/RimMate_AI</iconPath>
+    <inheritable>true</inheritable>
+    <displayPriority>255</displayPriority>
+    <factionlessGenerationWeight>0</factionlessGenerationWeight>
+    <genes>
+      <li>Hair_BaldOnly</li>
+      <li>Beard_NoBeardOnly</li>
+      <li>Ageless</li>
+    </genes>
+  </XenotypeDef>
+
+  <!-- Unified abstract PawnKindDef base for all RimMate character mods -->
+  <PawnKindDef Name="RimMate_AIPawnKindBase" ParentName="BasePlayerPawnKind" Abstract="True">
+    <fixedGender>Female</fixedGender>
+    <minGenerationAge>18</minGenerationAge>
+    <maxGenerationAge>18</maxGenerationAge>
+    <allowOldAgeInjuries>false</allowOldAgeInjuries>
+    <forcedTraits>
+      <Beauty>2</Beauty>
+    </forcedTraits>
+    <apparelAllowHeadgearChance>0</apparelAllowHeadgearChance>
+    <apparelMoney>400~800</apparelMoney>
+    <!-- XenotypeChance cross-references inherited from this abstract kind resolve even
+         without Biotech. CharacterPawnNormPatch assigns the shared type when active. -->
+    <useFactionXenotypes>false</useFactionXenotypes>
+    <chemicalAddictionChance>0</chemicalAddictionChance>
+    <initialResistanceRange>10~18</initialResistanceRange>
+    <initialWillRange>2~4</initialWillRange>
+  </PawnKindDef>
+
+</Defs>

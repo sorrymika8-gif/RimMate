@@ -2,7 +2,7 @@
 # Run in a fresh pwsh. Exercise production matching and live pawn prompts with
 # in-memory substitutions. No Unity, desktop profile or real prompt files.
 $ErrorActionPreference = 'Stop'
-$core = Join-Path $PSScriptRoot '..\RimAgent\Source\Core'
+$core = Join-Path $PSScriptRoot '..\RimMate\Source\Core'
 $source = Get-Content -LiteralPath (Join-Path $core 'CharacterModRegistry.cs') -Raw
 $stats = Get-Content -LiteralPath (Join-Path $core 'AgentPawnStats.cs') -Raw
 function Get-CharacterMethod([string]$code, [string]$first) {
@@ -26,10 +26,10 @@ using System.Linq;
 
 namespace CharacterChecks {
 public class AgentCharacterDef { public string characterId, preferredAgentId, preferredHarnessKind, defName, systemPrompt, displayName, raceDefName, defaultPawnName; }
-public class RimAgentConfigData {
+public class RimMateConfigData {
     public PawnMultiplierConfig PawnMultipliers = new PawnMultiplierConfig();
 }
-public static class AgentConfig { public static RimAgentConfigData Current=new RimAgentConfigData(); public static void Save() {} }
+public static class AgentConfig { public static RimMateConfigData Current=new RimMateConfigData(); public static void Save() {} }
 public class PawnMultiplierConfig { public bool Enabled=true; public float HealthScale=30f; public void Clamp() {} }
 public enum ProgramState { Playing }
 public static class Current { public static ProgramState ProgramState=ProgramState.Playing; }

@@ -1,7 +1,7 @@
 #requires -Version 7.4
 # Exercise the production projectile and stat-card patches without a game process.
 $ErrorActionPreference = 'Stop'
-$core = Join-Path $PSScriptRoot '..\RimAgent\Source\Core'
+$core = Join-Path $PSScriptRoot '..\RimMate\Source\Core'
 $stats = Get-Content -LiteralPath (Join-Path $core 'AgentPawnStats.cs') -Raw
 $config = Get-Content -LiteralPath (Join-Path $core 'AgentConfig.cs') -Raw
 

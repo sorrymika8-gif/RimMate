@@ -1,5 +1,7 @@
 # RimAgent 2.5.0 核心发布清单
 
+> 注：本仓库现已全量更名为 **RimMate**（`rimmate.core`）。本目录及 `docs/audit/` 保留更名前的完整验收与代码审查历史记录。
+
 **本次只发布 RimAgent 核心，PackageId 为 `rimagent.core`。** 已完成本地打包和独立实机复验，尚未发布。三个人设 Mod 仅作兼容性测试，不包含在本次候选包内，角色立绘及其工坊依赖链接也不属于本轮交付。
 
 - [核心候选压缩包](../../dist/RimAgent-Core-2.5.0-final.zip) · [游戏用 Mod 目录](../../dist/RimAgent-Core-2.5.0-final/Mods/RimAgent/) · [11 个文件的 SHA-256 清单](../../dist/RimAgent-Core-2.5.0-final/SHA256SUMS.txt)

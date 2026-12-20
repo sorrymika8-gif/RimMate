@@ -2,7 +2,7 @@
 # Exercise actual slot selection, event policy and retry loop. No game, network,
 # registry, player configuration, helper processes or desktop applications.
 $ErrorActionPreference = 'Stop'
-$source = Join-Path $PSScriptRoot '..\RimAgent\Source'
+$source = Join-Path $PSScriptRoot '..\RimMate\Source'
 function Read-HarnessSourceRegion([string]$File, [string]$Start, [string]$End) {
     $raw = Get-Content -LiteralPath (Join-Path $source $File) -Raw
     $index = $raw.IndexOf($Start, [StringComparison]::Ordinal)
@@ -18,18 +18,18 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
-using RimAgent.Memory;
-using RimAgent.Core;
-using RimAgent.Domain;
-using RimAgent.Harness;
-$(Read-HarnessSourceRegion 'Harness/HarnessConnections.cs' 'namespace RimAgent.Harness')
-$(Read-HarnessSourceRegion 'Core/JsonCodec.cs' 'namespace RimAgent.Core')
-namespace RimAgent.Transport {
+using RimMate.Memory;
+using RimMate.Core;
+using RimMate.Domain;
+using RimMate.Harness;
+$(Read-HarnessSourceRegion 'Harness/HarnessConnections.cs' 'namespace RimMate.Harness')
+$(Read-HarnessSourceRegion 'Core/JsonCodec.cs' 'namespace RimMate.Core')
+namespace RimMate.Transport {
     static class HttpServer {
         $(Read-HarnessSourceRegion 'Transport/HttpServer.cs' 'public static bool ShouldDeliver' 'private static bool ShouldDeliver')
     }
 }
-namespace RimAgent.Core {
+namespace RimMate.Core {
     $(Read-HarnessSourceRegion 'Core/AgentConfig.cs' 'public sealed class HarnessConfig' 'public sealed class ColonyConfigData')
     class AgentConfig {
         public static AgentConfig Current = new();
@@ -50,7 +50,7 @@ namespace RimAgent.Core {
     static class RuntimeHost { public static ColonySession ActiveColony = new(); }
     static class AgentLog { public static void Warn(string message) {} }
 }
-namespace RimAgent.Memory {
+namespace RimMate.Memory {
     class EventRecord {
         public string Type, AgentId, ExcludeAgentId;
         public object Data;
@@ -58,7 +58,7 @@ namespace RimAgent.Memory {
         public List<string> TargetAgentIds;
     }
 }
-namespace RimAgent.Domain {
+namespace RimMate.Domain {
     class ColonySession {
         public string ColonyId = "home", ColonyName = "Test", SessionId = "load";
         public System.Threading.CancellationToken Lifetime => default;
@@ -74,7 +74,7 @@ namespace RimAgent.Domain {
         }
     }
 }
-namespace RimAgent.Harness {
+namespace RimMate.Harness {
     static class HarnessManager {
         public static List<string> Launches = new();
         static void StartDesktop(ColonySession session, HarnessConfig slot, HarnessConnections.Wake request = null) => Launches.Add(slot.Id);

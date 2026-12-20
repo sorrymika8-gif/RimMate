@@ -1,7 +1,7 @@
 #requires -Version 7.4
 # Exercise the developer-mode handler and preference restoration without a game or user profile.
 $ErrorActionPreference = 'Stop'
-$src = Join-Path $PSScriptRoot '../RimAgent/Source'
+$src = Join-Path $PSScriptRoot '../RimMate/Source'
 $debugSource = Get-Content -LiteralPath "$src/Actions/DebugActions.cs" -Raw
 $codec = Get-Content -LiteralPath "$src/Core/JsonCodec.cs" -Raw
 $mode = $debugSource.Substring(0, $debugSource.IndexOf('public static object BuildComms('))
@@ -53,7 +53,7 @@ namespace Verse {
         public static void Save() {}
     }
 }
-namespace RimAgent.Actions {
+namespace RimMate.Actions {
     using System.Reflection;
     public class DebugModeCheck {
         static int count;
@@ -126,9 +126,9 @@ namespace RimAgent.Actions {
 }
 '@
 $source = $mode + $fixtures
-$source += [Environment]::NewLine + 'namespace RimAgent.Core {' + [Environment]::NewLine +
-    $codec.Substring(0, $codec.IndexOf('namespace RimAgent.Core')) +
+$source += [Environment]::NewLine + 'namespace RimMate.Core {' + [Environment]::NewLine +
+    $codec.Substring(0, $codec.IndexOf('namespace RimMate.Core')) +
     $codec.Substring($codec.IndexOf('internal static class JsonCodec'))
 Add-Type -TypeDefinition $source -Language CSharp
-$count = [RimAgent.Actions.DebugModeCheck]::Run()
+$count = [RimMate.Actions.DebugModeCheck]::Run()
 Write-Output "[PASS] Direct debug calls and preference restoration ($count headless checks)"

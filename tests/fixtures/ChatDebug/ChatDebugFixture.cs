@@ -2,38 +2,38 @@ using System;
 using System.IO;
 using System.Reflection;
 using HarmonyLib;
-using RimAgent.Core;
+using RimMate.Core;
 using RimWorld;
 using Verse;
 
-namespace RimAgent.Tests
+namespace RimMate.Tests
 {
-    // Reports two empty sites through RimAgent. Only the MCP clients take actions.
+    // Reports two empty sites through RimMate. Only the MCP clients take actions.
     [StaticConstructorOnStartup]
     internal static class ChatDebugFixture
     {
         private static readonly PropertyInfo Active = AccessTools.Property(
-            typeof(Bootstrap).Assembly.GetType("RimAgent.Core.RuntimeHost"), "ActiveColony");
+            typeof(Bootstrap).Assembly.GetType("RimMate.Core.RuntimeHost"), "ActiveColony");
         private static readonly string Run;
         private static bool finished;
 
         static ChatDebugFixture()
         {
             if (!GenCommandLine.CommandLineArgPassed("quicktest") ||
-                !GenCommandLine.CommandLineArgPassed("rimagent-test") ||
-                !GenCommandLine.CommandLineArgPassed("rimagent-chat-fixture") ||
+                !GenCommandLine.CommandLineArgPassed("rimmate-test") ||
+                !GenCommandLine.CommandLineArgPassed("rimmate-chat-fixture") ||
                 !GenCommandLine.TryGetCommandLineArg("savedatafolder", out string location)) return;
 
             // Fail closed on a normal launch, prior save, or misdirected test folder.
             var data = new DirectoryInfo(Path.GetFullPath(location));
-            if (!data.Name.StartsWith("rimagent-chat-fixture-", StringComparison.OrdinalIgnoreCase) ||
+            if (!data.Name.StartsWith("rimmate-chat-fixture-", StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(data.Parent?.FullName, Path.TrimEndingDirectorySeparator(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(data.FullName, Path.TrimEndingDirectorySeparator(GenFilePaths.SaveDataFolderPath), StringComparison.OrdinalIgnoreCase) ||
                 (data.Attributes & FileAttributes.ReparsePoint) != 0) return;
             var saves = Path.Combine(data.FullName, "Saves");
             if (Directory.Exists(saves) && Directory.GetFiles(saves, "*.rws").Length != 0) return;
             Run = data.Name;
-            new Harmony("rimagent.tests.chatdebug").Patch(AccessTools.Method(typeof(Root), nameof(Root.Update)),
+            new Harmony("rimmate.tests.chatdebug").Patch(AccessTools.Method(typeof(Root), nameof(Root.Update)),
                 postfix: new HarmonyMethod(typeof(ChatDebugFixture), nameof(OnFrame)));
         }
 

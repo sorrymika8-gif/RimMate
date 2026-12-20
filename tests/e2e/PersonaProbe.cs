@@ -7,13 +7,13 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using HarmonyLib;
-using RimAgent.Core;
+using RimMate.Core;
 using RimTalk.Data;
 using RimTalk.UI;
 using UnityEngine;
 using Verse;
 
-namespace RimAgent.Tests
+namespace RimMate.Tests
 {
     [StaticConstructorOnStartup]
     internal static class PersonaProbe
@@ -29,9 +29,9 @@ namespace RimAgent.Tests
 
         static PersonaProbe()
         {
-            if (!GenCommandLine.CommandLineArgPassed("rimagent-test") ||
-                !GenCommandLine.CommandLineArgPassed("rimagent-persona-probe")) return;
-            var harmony = new Harmony("rimagent.test.persona");
+            if (!GenCommandLine.CommandLineArgPassed("rimmate-test") ||
+                !GenCommandLine.CommandLineArgPassed("rimmate-persona-probe")) return;
+            var harmony = new Harmony("rimmate.test.persona");
             harmony.Patch(AccessTools.Method(typeof(Root), "Update"),
                 postfix: new HarmonyMethod(typeof(PersonaProbe), nameof(Tick)));
             harmony.Patch(AccessTools.Method(typeof(UIUtil), "ButtonText"),
@@ -39,7 +39,7 @@ namespace RimAgent.Tests
         }
 
         private static string FileName(string signal) =>
-            Path.Combine(GenFilePaths.SaveDataFolderPath, "RimAgent", "persona-" + signal + ".txt");
+            Path.Combine(GenFilePaths.SaveDataFolderPath, "RimMate", "persona-" + signal + ".txt");
 
         private static void Report(string signal, string result)
         {
@@ -97,7 +97,7 @@ namespace RimAgent.Tests
             if (other == null) return null;
             // A character may be bound before her drop pod opens. Use the same resolver
             // as the registry so this assertion cannot pass by silently skipping her.
-            var resolver = AccessTools.TypeByName("RimAgent.Domain.PawnResolver");
+            var resolver = AccessTools.TypeByName("RimMate.Domain.PawnResolver");
             var pawn = (Pawn)AccessTools.Method(resolver, "FindPlayerColonistByRace")
                 .Invoke(null, new object[] { other.raceDefName });
             Check(pawn != null && pawn != character, "Missing second character");
@@ -107,9 +107,9 @@ namespace RimAgent.Tests
         // Use the disposable colony's actual outfits and the normal save/load path.
         private static void CheckAppearance(Pawn ordinary, bool reloaded)
         {
-            var config = (RimAgentConfigData)AccessTools.Property(AccessTools.TypeByName("RimAgent.Core.AgentConfig"), "Current")
+            var config = (RimMateConfigData)AccessTools.Property(AccessTools.TypeByName("RimMate.Core.AgentConfig"), "Current")
                 .GetValue(null);
-            var resolver = AccessTools.Method(AccessTools.TypeByName("RimAgent.Domain.PawnResolver"), "FindPlayerColonistByRace");
+            var resolver = AccessTools.Method(AccessTools.TypeByName("RimMate.Domain.PawnResolver"), "FindPlayerColonistByRace");
             var cloth = RimWorld.ThingDefOf.Cloth.graphicData.color;
             if (!reloaded) ordinary.story.skinColorOverride = Color.cyan;
             else Check(ordinary.story.skinColorOverride == Color.cyan, "Ordinary pawn was recoloured");
@@ -145,8 +145,8 @@ namespace RimAgent.Tests
         // Restore both fixtures in this frame, before the next GUI update or save.
         private static void CheckCore(Pawn character, object colony)
         {
-            var config = (RimAgentConfigData)AccessTools.Property(
-                AccessTools.TypeByName("RimAgent.Core.AgentConfig"), "Current").GetValue(null);
+            var config = (RimMateConfigData)AccessTools.Property(
+                AccessTools.TypeByName("RimMate.Core.AgentConfig"), "Current").GetValue(null);
             var stats = config.PawnMultipliers;
             var original = (stats.OutgoingDamage, stats.RangedDamage);
             try
@@ -156,7 +156,7 @@ namespace RimAgent.Tests
                 {
                     stats.OutgoingDamage = general;
                     var entry = character.SpecialDisplayStats().Single(e =>
-                        e.LabelCap.ToString() == "远程输出伤害倍率 (RimAgent)");
+                        e.LabelCap.ToString() == "远程输出伤害倍率 (RimMate)");
                     Check(entry.ValueString.ToString().StartsWith("2x"), "Unexpected ranged damage " + entry.ValueString);
                 }
             }
@@ -167,7 +167,7 @@ namespace RimAgent.Tests
                 .First(c => c.InBounds(map) && c.Standable(map) && map.thingGrid.ThingsListAtFast(c).Count == 0);
             var things = map.thingGrid.ThingsListAtFast(cell);
             var frame = new RimWorld.Frame { def = RimWorld.ThingDefOf.Wall.frameDef };
-            var classify = AccessTools.Method(AccessTools.TypeByName("RimAgent.Perception.MapScanner"), "ClassifyCell");
+            var classify = AccessTools.Method(AccessTools.TypeByName("RimMate.Perception.MapScanner"), "ClassifyCell");
             things.Add(frame);
             try
             {
@@ -181,7 +181,7 @@ namespace RimAgent.Tests
 
         private static IEnumerator<int> Edit(Pawn character, Pawn ordinary, string preset)
         {
-            // Simulate a hand-edited pre-upgrade save, without a RimAgent save callback.
+            // Simulate a hand-edited pre-upgrade save, without a RimMate save callback.
             var native = Hediff_Persona.GetOrAddNew(character);
             var original = native.Personality;
             try
@@ -194,8 +194,8 @@ namespace RimAgent.Tests
             // Simulate an old roll whose translated text no longer occurs in RimTalk.
             // Explicitly saving that identical text must promote it to a player choice.
             const string legacyRoll = "旧版本的随机人格模板";
-            var config = (RimAgentConfigData)AccessTools.Property(
-                AccessTools.TypeByName("RimAgent.Core.AgentConfig"), "Current").GetValue(null);
+            var config = (RimMateConfigData)AccessTools.Property(
+                AccessTools.TypeByName("RimMate.Core.AgentConfig"), "Current").GetValue(null);
             var sources = config.Colonies.Values.Single().PersonaRollOverrides;
             string key = character.ThingID + "/" + native.loadID + "/" + GenText.StableStringHash(legacyRoll);
             sources[key] = false;
@@ -299,7 +299,7 @@ namespace RimAgent.Tests
                     bool clear = File.Exists(FileName("ready"));
                     if (!File.Exists(FileName(clear ? "clear" : "start")) ||
                         File.Exists(FileName("error")) || File.Exists(FileName("done"))) return;
-                    object colony = AccessTools.Property(AccessTools.TypeByName("RimAgent.Core.RuntimeHost"), "ActiveColony")
+                    object colony = AccessTools.Property(AccessTools.TypeByName("RimMate.Core.RuntimeHost"), "ActiveColony")
                         .GetValue(null);
                     if (colony == null) return;
                     var pawns = Find.CurrentMap.mapPawns.FreeColonistsSpawned;

@@ -2,24 +2,24 @@
 # Run in a fresh pwsh. Compile the production load hook, RuntimeHost and StartupStep
 # against deterministic substitutes. No game DLLs, HTTP sockets, file writes or desktop clients.
 $ErrorActionPreference = 'Stop'
-$core = Join-Path $PSScriptRoot '..\RimAgent\Source\Core'
+$core = Join-Path $PSScriptRoot '..\RimMate\Source\Core'
 $bootstrap = Get-Content -LiteralPath (Join-Path $core 'Bootstrap.cs') -Raw
 $step = Get-Content -LiteralPath (Join-Path $core 'StartupStep.cs') -Raw
 $begin = $bootstrap.IndexOf('internal static class RuntimeHost')
 $end = $bootstrap.IndexOf('[HarmonyPatch(typeof(Root)')
 if ($begin -lt 0 -or $end -le $begin) { throw 'RuntimeHost or GameLoadHook source boundary changed' }
 $runtime = $bootstrap.Substring($begin, $end - $begin)
-$imports = $bootstrap.Substring(0, $bootstrap.IndexOf('namespace RimAgent.Core'))
+$imports = $bootstrap.Substring(0, $bootstrap.IndexOf('namespace RimMate.Core'))
 
 $doubles = @'
 using System.Collections.Generic;
 using System.Threading;
-using RimAgent.Core;
+using RimMate.Core;
 namespace HarmonyLib {
     public sealed class HarmonyPatch : Attribute { public HarmonyPatch(Type target, string method) {} }
 }
 namespace UnityEngine { public static class Application { public static bool runInBackground; } }
-namespace RimAgent.Actions {
+namespace RimMate.Actions {
     public static class DebugActions {
         public static int Cleanups;
         public static void OnUnload() => Cleanups++;
@@ -43,14 +43,14 @@ namespace Verse {
         public static void ExecuteWhenFinished(Action action) => Callback = action;
     }
 }
-namespace RimAgent.Memory {
+namespace RimMate.Memory {
     public class ChatRecord {}
     public class EventRecord {
         public long Seq, Tick;
         public string Id, Ts, ColonyId, SessionId, Type, Severity, Summary;
     }
 }
-namespace RimAgent.Core {
+namespace RimMate.Core {
     // Shadow the real clock so all backoff assertions run without timers or game ticks.
     internal static class Environment { public static long TickCount64; }
     public static class MainThreadDispatcher {
@@ -81,7 +81,7 @@ namespace RimAgent.Core {
         }
     }
 }
-namespace RimAgent.Domain {
+namespace RimMate.Domain {
     public static class ChatRoomService {
         public const string RoomAgents = "agents", RoomColony = "colony";
         public static void ResetForUnload() {}
@@ -110,7 +110,7 @@ namespace RimAgent.Domain {
         public void End() { Ends++; lifetime.Cancel(); }
     }
 }
-namespace RimAgent.Harness {
+namespace RimMate.Harness {
     public static class CodexDesktopBridge { public static void OnServerEvent(EventRecord ev) {} }
     public static class HarnessManager {
         public static void OnColonyLoaded(ColonySession session) {
@@ -120,7 +120,7 @@ namespace RimAgent.Harness {
         public static void CheckConnections(ColonySession session, long now) => Probe.Hit("poll");
     }
 }
-namespace RimAgent.Transport {
+namespace RimMate.Transport {
     public class HttpServer {
         public HttpServer(int port) {}
         public void Start() {}
@@ -133,7 +133,7 @@ namespace RimAgent.Transport {
 '@
 
 $checks = @'
-namespace RimAgent.Core {
+namespace RimMate.Core {
     public static class LifecycleTests {
         static ColonySession Active => RuntimeHost.ActiveColony;
         static List<EventRecord> Events => RuntimeHost.Server.Events;
@@ -157,8 +157,8 @@ namespace RimAgent.Core {
             Check(string.Join(",", actual) == string.Join(",", types), "Unexpected events: " + string.Join(",", actual));
         }
         static void ExpectEnded(ColonySession session) {
-            Check(RimAgent.Actions.DebugActions.Cleanups > 0, "Unload must restore debug preferences");
-            RimAgent.Actions.DebugActions.Cleanups--;
+            Check(RimMate.Actions.DebugActions.Cleanups > 0, "Unload must restore debug preferences");
+            RimMate.Actions.DebugActions.Cleanups--;
             Check(session.Ends == 1 && session.Lifetime.IsCancellationRequested, "Unload must cancel exactly once");
             session.EmitEvent("late_event");
             ExpectEvents(session, "colony_loaded", "harness_sync", "colony_unloaded");
@@ -271,8 +271,8 @@ namespace RimAgent.Core {
 }
 '@
 
-$source = $imports + $doubles + "`nnamespace RimAgent.Core {`n" + $runtime + "`n}`n" +
-    $step.Substring($step.IndexOf('namespace RimAgent.Core')) + "`n" + $checks
+$source = $imports + $doubles + "`nnamespace RimMate.Core {`n" + $runtime + "`n}`n" +
+    $step.Substring($step.IndexOf('namespace RimMate.Core')) + "`n" + $checks
 Add-Type -TypeDefinition $source -Language CSharp
-[RimAgent.Core.LifecycleTests]::Run()
+[RimMate.Core.LifecycleTests]::Run()
 Write-Output '[PASS] RuntimeHost load gates, retries, same-save reload, event ordering and cancellation'

@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$OutputRoot,
     [string]$RimWorld = 'D:\SteamLibrary\steamapps\common\RimWorld',
-    [string]$RimAgentDll = (Join-Path $PSScriptRoot '..\..\..\RimAgent\Assemblies\RimAgent.dll'),
+    [string]$RimMateDll = (Join-Path $PSScriptRoot '..\..\..\RimMate\Assemblies\RimMate.dll'),
     [string]$HarmonyDll = 'D:\SteamLibrary\steamapps\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll'
 )
 $ErrorActionPreference = 'Stop'
@@ -21,7 +21,7 @@ $mod = Join-Path $output 'ChatDebugFixture'
 $assemblies = Join-Path $mod 'Assemblies'
 New-Item -ItemType Directory -Path $assemblies, (Join-Path $mod 'About') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'About.xml') -Destination (Join-Path $mod 'About')
-$refs = @($RimAgentDll, $HarmonyDll)
+$refs = @($RimMateDll, $HarmonyDll)
 foreach ($name in 'Assembly-CSharp','UnityStubs','System.Runtime','System.Collections','System.Private.CoreLib','System.IO.FileSystem','netstandard','mscorlib') {
     $refs += Join-Path $RimWorld ($name + '.dll')
 }

@@ -2,20 +2,20 @@
 # Run in a fresh pwsh. Compile just the bridge against an in-memory fake stdio child.
 # No project build, desktop processes, real CODEX_HOME, game files or network calls.
 $ErrorActionPreference = 'Stop'
-$source = Join-Path $PSScriptRoot '..\RimAgent\Source'
+$source = Join-Path $PSScriptRoot '..\RimMate\Source'
 $bridge = Get-Content -Raw (Join-Path $source 'Harness\CodexDesktopBridge.cs')
 $codec = Get-Content -Raw (Join-Path $source 'Core\JsonCodec.cs')
 $http = Get-Content -Raw (Join-Path $source 'Transport\HttpServer.cs')
 $filter = $http.Substring($http.IndexOf('public static bool ShouldDeliver('))
 $filter = $filter.Substring(0, $filter.IndexOf('private static bool ShouldDeliver('))
 $stubs = @'
-namespace RimAgent.Memory {
+namespace RimMate.Memory {
     public class EventRecord {
         public string Type, SessionId, ExcludeAgentId, AgentId;
         public List<string> TargetAgentIds; public object Data;
     }
 }
-namespace RimAgent.Core {
+namespace RimMate.Core {
     public class HarnessConfig { public bool Enabled = true, AllowNewSession = true; public string EffectiveAgentId => AgentId; public string Kind = "codex", Id = "main", AgentId = "gpt"; }
     public class HarnessSessionRecord { public string HarnessId = "main", ConversationId, State; }
     public class AgentConfig {
@@ -33,7 +33,7 @@ namespace RimAgent.Core {
         public static void Info(string line) { }
     }
 }
-namespace RimAgent.Domain {
+namespace RimMate.Domain {
     public class AgentClient { public int ActiveStreams; public DateTime LastSeenUtc; }
     public class ColonySession {
         public string SessionId = Guid.NewGuid().ToString("N"), ColonyId = "same-colony", ColonyName = "Test";
@@ -47,7 +47,7 @@ namespace RimAgent.Domain {
         public AgentClient Get(string id) => Agent;
     }
 }
-namespace RimAgent.Harness {
+namespace RimMate.Harness {
     public class HarnessConnections {
         public class Wake { public string Id = "1", AgentId = "gpt", Reason = "load"; public bool Manual; }
     }
@@ -154,7 +154,7 @@ namespace RimAgent.Harness {
                 case "thread/list":
                     Interlocked.Increment(ref Lists);
                     result = new { data = new [] { new { id = Existing, cwd = AgentConfig.RootDir,
-                        name = "RimAgent · Test (gpt)" } } };
+                        name = "RimMate · Test (gpt)" } } };
                     break;
                 case "thread/read":
                     Interlocked.Increment(ref ReadCalls);
@@ -164,7 +164,7 @@ namespace RimAgent.Harness {
                     if (read.GetProperty("includeTurns").GetBoolean()) Interlocked.Increment(ref HostChanges);
                     result = new { thread = new {
                         id = Scenario == "wrong" ? NewThread : read.GetProperty("threadId").GetString(),
-                        preview = Scenario == "foreign" ? "【RimAgent 自动接入】（colonyId=other，agentId=gpt）" : "",
+                        preview = Scenario == "foreign" ? "【RimMate 自动接入】（colonyId=other，agentId=gpt）" : "",
                         path = Scenario == "archived" ? "home/archived_sessions/old.jsonl" : "home/sessions/thread.jsonl"
                     } };
                     break;
@@ -181,8 +181,8 @@ namespace RimAgent.Harness {
                     if (Scenario == "replaced") RuntimeHost.ActiveColony.Request = new HarnessConnections.Wake { Id = "new" };
                     string target = Scenario == "foreign-queue" ? "other" : "same-colony";
                     result = new { data = new [] { new {
-                        clientUserMessageId = Scenario == "pending" || Scenario == "foreign-queue" ? "rimagent-1" : "player",
-                        input = new [] { new { text = "【RimAgent 存档续接】（colonyId=" + target + "，agentId=gpt）" } }
+                        clientUserMessageId = Scenario == "pending" || Scenario == "foreign-queue" ? "rimmate-1" : "player",
+                        input = new [] { new { text = "【RimMate 存档续接】（colonyId=" + target + "，agentId=gpt）" } }
                     } } };
                     break;
                 case "thread/queue/add":
@@ -232,7 +232,7 @@ namespace RimAgent.Harness {
                     var slot = new HarnessConfig { AgentId = "custom" };
                     var prompt = (string)typeof(CodexDesktopBridge).GetMethod(method, flags).Invoke(null,
                         new object[] { "home", "c", slot, "load" });
-                    Check(prompt.Contains("rimagent_get_colony(agentId=\"custom\")") && prompt.Contains("myAgent.systemPrompt") &&
+                    Check(prompt.Contains("rimmate_get_colony(agentId=\"custom\")") && prompt.Contains("myAgent.systemPrompt") &&
                         prompt.Contains("persona_changed"), method + " did not direct the agent to its current pawn");
                 }
                 Load("queued");
@@ -384,14 +384,14 @@ namespace RimAgent.Harness {
     }
 }
 '@
-$all = "using System.Linq; using System.Text.Encodings.Web; using System.Text.Json.Serialization;" + $bridge + $codec.Substring($codec.IndexOf('namespace RimAgent.Core')) +
-    "namespace RimAgent.Transport { public static class HttpServer { $filter } }" + $stubs
+$all = "using System.Linq; using System.Text.Encodings.Web; using System.Text.Json.Serialization;" + $bridge + $codec.Substring($codec.IndexOf('namespace RimMate.Core')) +
+    "namespace RimMate.Transport { public static class HttpServer { $filter } }" + $stubs
 Add-Type -TypeDefinition $all
 $oldHome = $env:CODEX_HOME
-$tempRoot = [IO.Directory]::CreateTempSubdirectory('rimagent-test-').FullName
+$tempRoot = [IO.Directory]::CreateTempSubdirectory('rimmate-test-').FullName
 try {
     $env:CODEX_HOME = $tempRoot
-    [RimAgent.Harness.BridgeTest]::Run($tempRoot)
+    [RimMate.Harness.BridgeTest]::Run($tempRoot)
     Write-Output 'PASS Codex bridge isolation, queue and wake, cancellation, missing protocol, retries and lost acknowledgements'
 }
 finally {

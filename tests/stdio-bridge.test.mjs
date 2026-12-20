@@ -19,15 +19,15 @@ const md = 'system_prompt_default.md'
 const stale = 'system_prompt_gemini.md'
 before(() => {
   if (!windows) return
-  root = mkdtempSync(join(tmpdir(), 'rimagent-bridge-'))
+  root = mkdtempSync(join(tmpdir(), 'rimmate-bridge-'))
   exe = join(root, 'Bridge.exe')
   const fx = join(process.env.SystemRoot, 'Microsoft.NET', 'Framework64', 'v4.0.30319')
   execFileSync(join(fx, 'csc.exe'), [
     '/nologo', '/target:exe', '/platform:anycpu', '/optimize+', '/utf8output', '/codepage:65001',
     '/out:' + exe,
     ...['System.dll', 'System.Core.dll', 'System.Net.Http.dll'].map(x => '/r:' + join(fx, x)),
-    ...['Bridge/RimAgentMcpBridge.cs', 'Source/Transport/McpToolCatalog.cs'].map(x =>
-      fileURLToPath(new URL('../RimAgent/' + x, import.meta.url))),
+    ...['Bridge/RimMateMcpBridge.cs', 'Source/Transport/McpToolCatalog.cs'].map(x =>
+      fileURLToPath(new URL('../RimMate/' + x, import.meta.url))),
   ], { cwd: root, windowsHide: true, stdio: 'inherit' })
 })
 after(() => {
@@ -79,51 +79,51 @@ const ok = (m, res) => res.end(JSON.stringify({ jsonrpc: '2.0', id: m.id, result
 test('stdio writes are attempted once after a lost reply, HTTP failure or malformed response', opts, async t => {
   const { log, bridge } = await fixture(t, (m, res) => {
     switch (m.params.name) {
-      case 'rimagent_craft': return res.socket.destroy()
-      case 'rimagent_say': return res.writeHead(503).end()
-      case 'rimagent_bind_pawn': return res.writeHead(410).end()
-      case 'rimagent_build': return res.end('{"jsonrpc":')
-      case 'rimagent_work': return res.end('{"id":-1,"result":{}}')
-      case 'rimagent_pawn': return ok(m, res)
+      case 'rimmate_craft': return res.socket.destroy()
+      case 'rimmate_say': return res.writeHead(503).end()
+      case 'rimmate_bind_pawn': return res.writeHead(410).end()
+      case 'rimmate_build': return res.end('{"jsonrpc":')
+      case 'rimmate_work': return res.end('{"id":-1,"result":{}}')
+      case 'rimmate_pawn': return ok(m, res)
       default: return res.writeHead(504).end()
     }
   })
   const call = bridge()
-  for (const name of ['rimagent_craft', 'rimagent_say', 'rimagent_bind_pawn', 'rimagent_build', 'rimagent_work',
-    'rimagent_combat', 'rimagent_prioritize', 'rimagent_colony', 'rimagent_debug', 'unknown_future_tool']) {
-    const result = await call(name, name === 'rimagent_craft' ? { action: 'remove_bill', workbenchId: 'test', index: 0 } : {})
+  for (const name of ['rimmate_craft', 'rimmate_say', 'rimmate_bind_pawn', 'rimmate_build', 'rimmate_work',
+    'rimmate_combat', 'rimmate_prioritize', 'rimmate_colony', 'rimmate_debug', 'unknown_future_tool']) {
+    const result = await call(name, name === 'rimmate_craft' ? { action: 'remove_bill', workbenchId: 'test', index: 0 } : {})
     assert.equal(log.filter(m => m.params.name === name).length, 1, name)
     assert.equal(result.isError, true)
     assert.equal(data(result).outcomeUnknown, true)
     assert.match(data(result).error, /check .*before retrying/i)
     assert.equal(data(result).rimworldRunning, undefined)
   }
-  assert.deepEqual(data(await call('rimagent_pawn')), { ok: true })
+  assert.deepEqual(data(await call('rimmate_pawn')), { ok: true })
   assert.equal(log.length, 11)
 })
 
 test('stdio retries safe reads, keeps offline health and does not repeat event consumption', opts, async t => {
   const { log, bridge } = await fixture(t, (m, res, count) => {
-    if (m.params.name === 'rimagent_query' && count === 2) return ok(m, res)
+    if (m.params.name === 'rimmate_query' && count === 2) return ok(m, res)
     res.writeHead(503).end()
   })
   const call = bridge()
-  assert.equal(data(await call('rimagent_query')).ok, true)
+  assert.equal(data(await call('rimmate_query')).ok, true)
   assert.equal(log.length, 2)
-  const health = await call('rimagent_health')
+  const health = await call('rimmate_health')
   assert.equal(health.isError, undefined)
   assert.equal(data(health).rimworldRunning, null)
   assert.equal(data(health).reachable, false)
   assert.equal(data(health).transport, 'stdio-bridge')
   assert.equal(log.length, 4)
-  assert.equal(data(await call('rimagent_wait_for_event')).disconnected, true)
+  assert.equal(data(await call('rimmate_wait_for_event')).disconnected, true)
   assert.equal(log.length, 5)
 })
 
 test('live stdio relays persona changes and fresh pawn details without caching them', opts, async t => {
   const myAgent = { agentId: 'custom', pawn: { thingId: 'a' }, systemPrompt: '第一版人设' }
   const { bridge } = await fixture(t, (m, res) => {
-    const payload = m.params.name === 'rimagent_wait_for_event'
+    const payload = m.params.name === 'rimmate_wait_for_event'
       ? { triggered: true, events: [{ type: 'persona_changed' }] }
       : { myAgent }
     res.end(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: {
@@ -131,10 +131,10 @@ test('live stdio relays persona changes and fresh pawn details without caching t
     } }))
   })
   const call = bridge('custom')
-  const current = async () => data(await call('rimagent_get_colony')).myAgent
+  const current = async () => data(await call('rimmate_get_colony')).myAgent
   assert.deepEqual(await current(), myAgent)
   myAgent.systemPrompt = '第二版\n包含换行和 "引号"。'
-  assert.equal(data(await call('rimagent_wait_for_event')).events[0].type, 'persona_changed')
+  assert.equal(data(await call('rimmate_wait_for_event')).events[0].type, 'persona_changed')
   assert.deepEqual(await current(), myAgent)
   Object.assign(myAgent, { pawn: null, systemPrompt: '' })
   assert.deepEqual(await current(), myAgent)

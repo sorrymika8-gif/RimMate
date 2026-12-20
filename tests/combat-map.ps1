@@ -1,7 +1,7 @@
 #requires -Version 7.4
 # Exercise the production cell classifier, attack and retreat handlers with an in-memory map and order recorder.
 $ErrorActionPreference = 'Stop'
-$src = Join-Path $PSScriptRoot '../RimAgent/Source'
+$src = Join-Path $PSScriptRoot '../RimMate/Source'
 $combat = Get-Content -LiteralPath "$src/Actions/CombatActions.cs" -Raw
 $orders = Get-Content -LiteralPath "$src/Actions/PawnOrders.cs" -Raw
 $pawnActions = Get-Content -LiteralPath "$src/Actions/PawnActions.cs" -Raw
@@ -20,8 +20,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using RimAgent.Core;
-namespace RimAgent.Actions {
+using RimMate.Core;
+namespace RimMate.Actions {
     enum FactionRelationKind { Neutral, Ally, Hostile }
     class Faction {
         public static Faction OfPlayer = new();
@@ -250,9 +250,9 @@ $source = $fixture + [Environment]::NewLine +
     $retreat.Replace('public static object Retreat(', 'private static object Retreat(') +
     (Get-HandlerSection $scanner 'public static bool IsConduitOrWire' 'public static object Scan(').Replace('public static', 'private static') +
     $scanner.Substring($scanner.IndexOf('private static char ClassifyCell')) + [Environment]::NewLine +
-    'namespace RimAgent.Core {' + [Environment]::NewLine +
-    $codec.Substring(0, $codec.IndexOf('namespace RimAgent.Core')) +
+    'namespace RimMate.Core {' + [Environment]::NewLine +
+    $codec.Substring(0, $codec.IndexOf('namespace RimMate.Core')) +
     $codec.Substring($codec.IndexOf('internal static class JsonCodec'))
 Add-Type -TypeDefinition $source -Language CSharp
-$count = [RimAgent.Actions.CombatMapCheck]::Run()
+$count = [RimMate.Actions.CombatMapCheck]::Run()
 Write-Output "[PASS] Attack protection, base retreat and construction map markers ($count headless checks)"

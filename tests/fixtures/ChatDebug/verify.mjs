@@ -5,23 +5,23 @@ import {setTimeout as delay} from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import {basename,dirname} from 'node:path'
 
-const {E2E_BRIDGE, RIMAGENT_DATA_DIR, RIMAGENT_PORT} = process.env
-assert(E2E_BRIDGE && RIMAGENT_DATA_DIR)
-const run = basename(dirname(RIMAGENT_DATA_DIR))
-assert(run.startsWith('rimagent-chat-fixture-'))
-assert(/^\d{4,5}$/.test(RIMAGENT_PORT) && Number(RIMAGENT_PORT) !== 28080)
+const {E2E_BRIDGE, RIMMATE_DATA_DIR, RIMMATE_PORT} = process.env
+assert(E2E_BRIDGE && RIMMATE_DATA_DIR)
+const run = basename(dirname(RIMMATE_DATA_DIR))
+assert(run.startsWith('rimmate-chat-fixture-'))
+assert(/^\d{4,5}$/.test(RIMMATE_PORT) && Number(RIMMATE_PORT) !== 28080)
 const children = []
 function client(agentId) {
   const bridge = spawn(E2E_BRIDGE, [], {
     windowsHide:true, stdio:['pipe','pipe','inherit'],
-    env:{...process.env, RIMAGENT_ID:agentId, RIMAGENT_URL:'http://127.0.0.1:' + RIMAGENT_PORT},
+    env:{...process.env, RIMMATE_ID:agentId, RIMMATE_URL:'http://127.0.0.1:' + RIMMATE_PORT},
   })
   children.push(bridge)
   const lines = createInterface({input:bridge.stdout})[Symbol.asyncIterator]()
   let id = 0
   return async (tool,args = {}) => {
     bridge.stdin.write(JSON.stringify({jsonrpc:'2.0',id:++id,method:'tools/call',
-      params:{name:'rimagent_' + tool,arguments:args}}) + '\n')
+      params:{name:'rimmate_' + tool,arguments:args}}) + '\n')
     const reply = JSON.parse((await lines.next()).value)
     assert.equal(reply.id,id)
     if (reply.error && tool === 'health') {

@@ -1,7 +1,7 @@
 #requires -Version 7.4
 # Real decision logic with a recording adapter, no game or save access.
 $ErrorActionPreference = 'Stop'
-$src = Join-Path $PSScriptRoot '../RimAgent/Source'
+$src = Join-Path $PSScriptRoot '../RimMate/Source'
 $orders = Get-Content -LiteralPath "$src/Actions/PawnOrders.cs" -Raw
 $menus = Get-Content -LiteralPath "$src/Actions/InteractionActions.cs" -Raw
 $codec = Get-Content -LiteralPath "$src/Core/JsonCodec.cs" -Raw
@@ -11,8 +11,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Linq;
 using System.Collections.Generic;
-using RimAgent.Core;
-namespace RimAgent.Actions
+using RimMate.Core;
+namespace RimMate.Actions
 {
     class Thing
     {
@@ -144,11 +144,11 @@ $source = $fixture + [Environment]::NewLine +
     (Get-SourceSection $orders 'internal int Number' 'internal bool HasCell') +
     (Get-SourceSection $orders 'internal object Page' 'internal bool CanGo') +
     $orders.Substring($orders.IndexOf('internal bool Select(')) + [Environment]::NewLine +
-    'namespace RimAgent.Core {' + [Environment]::NewLine +
-    $codec.Substring(0, $codec.IndexOf('namespace RimAgent.Core')) +
+    'namespace RimMate.Core {' + [Environment]::NewLine +
+    $codec.Substring(0, $codec.IndexOf('namespace RimMate.Core')) +
     $codec.Substring($codec.IndexOf('internal static class JsonCodec'))
 Add-Type -TypeDefinition $source -Language CSharp
-$count = [RimAgent.Actions.PawnOrderCheck]::Run()
+$count = [RimMate.Actions.PawnOrderCheck]::Run()
 Write-Output "[PASS] Pawn order selection, amounts, rollback, queueing and menu boundaries ($count headless checks)"
 
 # Recreate the native probe sequence. Invoke only the two actual Harmony prefixes
@@ -199,7 +199,7 @@ namespace RimWorld
         internal static object Prefix(string type, params object[] args)
         {
             const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.NonPublic;
-            return typeof(RimAgent.Actions.MenuCandidates).GetNestedType(type, hidden)
+            return typeof(RimMate.Actions.MenuCandidates).GetNestedType(type, hidden)
                 .GetMethod("Prefix", hidden | System.Reflection.BindingFlags.Static).Invoke(null, args);
         }
         public static void Run()
@@ -207,7 +207,7 @@ namespace RimWorld
             foreach (bool stop in new[] { false, true })
             {
                 Throw = stop;
-                try { RimAgent.Actions.MenuCandidates.Read(new Pawn(), new IntVec3()); }
+                try { RimMate.Actions.MenuCandidates.Read(new Pawn(), new IntVec3()); }
                 catch (InvalidOperationException) when (stop) { }
                 if (A.paused || !B.paused || Stack.deleted != 0)
                     throw new Exception("bill state changed during menu enumeration");

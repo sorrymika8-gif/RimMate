@@ -1,25 +1,25 @@
-# RimAgent 离网调试实机测试
+# RimMate 离网调试实机测试
 
-这个夹具仅用于独立的 RimWorld 1.7 快速开局。在临时地图上查找两块远离电网的空地后，夹具通过 RimAgent 的 `fixture_debug_sites` 事件报告坐标。它不发玩家消息、不绑定角色、不生成电线或建筑。两个脚本客户端通过正式的 MCP 桥执行全部调试动作。请勿将夹具加入发布包或正式游戏目录。
+这个夹具仅用于独立的 RimWorld 1.7 快速开局。在临时地图上查找两块远离电网的空地后，夹具通过 RimMate 的 `fixture_debug_sites` 事件报告坐标。它不发玩家消息、不绑定角色、不生成电线或建筑。两个脚本客户端通过正式的 MCP 桥执行全部调试动作。请勿将夹具加入发布包或正式游戏目录。
 
 ## 准备独立副本
 
-在项目根目录使用 PowerShell 7.4。将 `$testGame` 指向已安装待测 RimAgent 核心的隔离游戏副本。
+在项目根目录使用 PowerShell 7.4。将 `$testGame` 指向已安装待测 RimMate 核心的隔离游戏副本。
 
 ```powershell
-$build = Join-Path $env:TEMP ('rimagent-chat-build-' + [guid]::NewGuid().ToString('N'))
-$fixture = & .\tests\fixtures\ChatDebug\build.ps1 -OutputRoot $build -RimWorld $testGame -RimAgentDll (Join-Path $testGame 'Mods\RimAgent\Assemblies\RimAgent.dll')
-$saveRoot = Join-Path $env:TEMP ('rimagent-chat-fixture-' + [guid]::NewGuid().ToString('N'))
+$build = Join-Path $env:TEMP ('rimmate-chat-build-' + [guid]::NewGuid().ToString('N'))
+$fixture = & .\tests\fixtures\ChatDebug\build.ps1 -OutputRoot $build -RimWorld $testGame -RimMateDll (Join-Path $testGame 'Mods\RimMate\Assemblies\RimMate.dll')
+$saveRoot = Join-Path $env:TEMP ('rimmate-chat-fixture-' + [guid]::NewGuid().ToString('N'))
 ```
 
-将输出的 `ChatDebugFixture` 目录复制到隔离副本的 Mods 下。在新建的 `$saveRoot\Config\ModsConfig.xml` 中依次启用 Harmony、Core、RimTalk、RimAgent 和 `rimagent.tests.chatdebug`。不启用角色包。初始偏好设置为 `devMode=False`、`runInBackground=True`。使用全新的测试目录，保持 TEMP 不变。
+将输出的 `ChatDebugFixture` 目录复制到隔离副本的 Mods 下。在新建的 `$saveRoot\Config\ModsConfig.xml` 中依次启用 Harmony、Core、RimTalk、RimMate 和 `rimmate.tests.chatdebug`。不启用角色包。初始偏好设置为 `devMode=False`、`runInBackground=True`。使用全新的测试目录，保持 TEMP 不变。
 
-选择一个空闲测试端口，例如 28446。用 `-quicktest -rimagent-test -rimagent-chat-fixture "-savedatafolder=$saveRoot" -rimagent-port=28446` 启动隔离副本。启动后在同一 PowerShell 环境中运行下列命令。
+选择一个空闲测试端口，例如 28446。用 `-quicktest -rimmate-test -rimmate-chat-fixture "-savedatafolder=$saveRoot" -rimmate-port=28446` 启动隔离副本。启动后在同一 PowerShell 环境中运行下列命令。
 
 ```powershell
-$env:E2E_BRIDGE = Join-Path $testGame 'Mods\RimAgent\Companion\RimAgentMcp.exe'
-$env:RIMAGENT_PORT = '28446'
-$env:RIMAGENT_DATA_DIR = Join-Path $saveRoot 'RimAgent'
+$env:E2E_BRIDGE = Join-Path $testGame 'Mods\RimMate\Companion\RimMateMcp.exe'
+$env:RIMMATE_PORT = '28446'
+$env:RIMMATE_DATA_DIR = Join-Path $saveRoot 'RimMate'
 node tests/fixtures/ChatDebug/verify.mjs
 ```
 

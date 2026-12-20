@@ -1,6 +1,6 @@
 // Real, opt-in test on a disposable copy of 鼠托邦, never the player's save.
-// Only this project's packaged RimAgentMcp.exe talks to the running game.
-// Set E2E_BRIDGE, RIMAGENT_PORT and RIMAGENT_DATA_DIR to the isolated launch.
+// Only this project's packaged RimMateMcp.exe talks to the running game.
+// Set E2E_BRIDGE, RIMMATE_PORT and RIMMATE_DATA_DIR to the isolated launch.
 // Pass the expected session id to guard against accidental use on a different map.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -8,13 +8,13 @@ import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 
 let [sessionId] = process.argv.slice(2)
-const { E2E_BRIDGE, RIMAGENT_PORT, RIMAGENT_DATA_DIR } = process.env
-assert(E2E_BRIDGE && RIMAGENT_DATA_DIR && /^\d{4,5}$/.test(RIMAGENT_PORT))
-const isolated = sessionId === '--isolated-autostart' && RIMAGENT_PORT === '28447' && /[\\/]decision-refactor[\\/]mouse-\d+[\\/]RimAgent$/.test(RIMAGENT_DATA_DIR)
+const { E2E_BRIDGE, RIMMATE_PORT, RIMMATE_DATA_DIR } = process.env
+assert(E2E_BRIDGE && RIMMATE_DATA_DIR && /^\d{4,5}$/.test(RIMMATE_PORT))
+const isolated = sessionId === '--isolated-autostart' && RIMMATE_PORT === '28447' && /[\\/]decision-refactor[\\/]mouse-\d+[\\/]RimMate$/.test(RIMMATE_DATA_DIR)
 assert(isolated || /^[a-f0-9]{32}$/.test(sessionId))
 const child = spawn(E2E_BRIDGE, [], {
   windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'],
-  env: { ...process.env, RIMAGENT_ID: 'gpt', RIMAGENT_URL: 'http://127.0.0.1:' + RIMAGENT_PORT },
+  env: { ...process.env, RIMMATE_ID: 'gpt', RIMMATE_URL: 'http://127.0.0.1:' + RIMMATE_PORT },
 })
 const replies = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
 let seq = 0
@@ -27,7 +27,7 @@ async function rpc(method, params) {
   return reply.result
 }
 async function raw(tool, args = {}) {
-  const result = await rpc('tools/call', { name: 'rimagent_' + tool, arguments: args })
+  const result = await rpc('tools/call', { name: 'rimmate_' + tool, arguments: args })
   return JSON.parse(result.content[0].text)
 }
 async function guard() {
@@ -144,7 +144,7 @@ async function testAbility() {
 
 async function testComms() {
   await debug('debug_set_mode', { agentId: 'other', enabled: true }, /connected agent|agent_id_mismatch/)
-  await call('build', { action: 'debug_set_mode', enabled: true }, /dedicated|action is not in rimagent_build/)
+  await call('build', { action: 'debug_set_mode', enabled: true }, /dedicated|action is not in rimmate_build/)
   assert.equal((await debug('debug_set_mode', { enabled: false })).devMode, false)
   await debug('debug_build_comms', { x: 139, z: 156, preview: true }, /occupied|footprint/)
   assert.equal((await status()).devMode, false)
@@ -230,14 +230,14 @@ async function testComms() {
 }
 
 try {
-  await rpc('initialize', {protocolVersion:'2025-03-26', capabilities:{}, clientInfo:{name:'rimagent-qa',version:'1'}})
+  await rpc('initialize', {protocolVersion:'2025-03-26', capabilities:{}, clientInfo:{name:'rimmate-qa',version:'1'}})
   const tools = (await rpc('tools/list',{})).tools
-  assert(tools.some(t=>t.name==='rimagent_debug'))
+  assert(tools.some(t=>t.name==='rimmate_debug'))
   if (isolated) {
     const health = await until(async () => {
       const h = await raw('health')
       return h.ok && h.inGame && h
-    }, 'RimAgent QA connection', 180000)
+    }, 'RimMate QA connection', 180000)
     assert.equal(health.colonyId, 'b4abb8cba45ad496')
     assert.equal(health.colonyName, '鼠托邦')
     sessionId = health.sessionId
@@ -258,7 +258,7 @@ try {
       await debug('debug_set_mode',{enabled:current.devMode})
     assert.equal((await status()).devMode,current.devMode)
   }
-  console.log('PASS both scenarios via RimAgent MCP',sessionId)
+  console.log('PASS both scenarios via RimMate MCP',sessionId)
 } finally {
   child.stdin.end()
 }

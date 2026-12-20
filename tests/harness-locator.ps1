@@ -2,15 +2,15 @@
 # Compile the production locator and slot type. Only the XML manifests use disk.
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'This test uses Windows paths.' }
-$source = Join-Path $PSScriptRoot '..\RimAgent\Source'
+$source = Join-Path $PSScriptRoot '..\RimMate\Source'
 $locator = Get-Content -Raw -LiteralPath (Join-Path $source 'Harness\InstalledAppLocator.cs')
 $config = Get-Content -Raw -LiteralPath (Join-Path $source 'Core\AgentConfig.cs')
 $slot = $config.Substring($config.IndexOf('public sealed class HarnessConfig'), $config.IndexOf('public sealed class HarnessSessionRecord') - $config.IndexOf('public sealed class HarnessConfig'))
 $fixture = @'
-namespace RimAgent.Core {
+namespace RimMate.Core {
     static class AgentLog { public static void Warn(string message) => throw new Exception(message); }
 }
-namespace RimAgent.Harness {
+namespace RimMate.Harness {
     // Shadow the Windows APIs in this namespace. Never read real packages or probe network paths.
     static class Environment {
         internal static long TickCount64 = 100;
@@ -164,13 +164,13 @@ namespace RimAgent.Harness {
     }
 }
 '@
-Add-Type -TypeDefinition ($locator + "namespace RimAgent.Core { $slot }" + $fixture)
-$temp = [IO.Directory]::CreateTempSubdirectory('rimagent-locator-').FullName
+Add-Type -TypeDefinition ($locator + "namespace RimMate.Core { $slot }" + $fixture)
+$temp = [IO.Directory]::CreateTempSubdirectory('rimmate-locator-').FullName
 try {
-    $count = [RimAgent.Harness.LocatorTests]::Run($temp)
+    $count = [RimMate.Harness.LocatorTests]::Run($temp)
     Write-Output "PASS desktop discovery ($count checks, isolated registry and executables)"
 } finally {
-    if ([IO.Path]::GetFileName($temp) -like 'rimagent-locator-*' -and
+    if ([IO.Path]::GetFileName($temp) -like 'rimmate-locator-*' -and
         [IO.Path]::GetDirectoryName($temp) -eq [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath())) {
         Remove-Item -LiteralPath $temp -Recurse -Force
     }

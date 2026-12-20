@@ -1,7 +1,7 @@
 #requires -Version 7.4
 # Exercise the two chat headers without loading the game.
 $ErrorActionPreference = 'Stop'
-$source = Get-Content -LiteralPath "$PSScriptRoot/../RimAgent/Source/UI/ChatRoomWindow.cs" -Raw
+$source = Get-Content -LiteralPath "$PSScriptRoot/../RimMate/Source/UI/ChatRoomWindow.cs" -Raw
 $titleStart = $source.IndexOf('private void DrawTitleBarAndDragHandle(')
 $title = $source.Substring($titleStart, $source.IndexOf('private void HandleTitleBarDrag(') - $titleStart)
 $fixtures = @'
@@ -78,7 +78,7 @@ Add-Type -TypeDefinition ($fixtures + [Environment]::NewLine + $title + $cases)
 Write-Output '[PASS] Bubble toggle, logs, chat focus and minimum-size header layout in both rooms'
 
 # Compile the real recipient resolver with a small roster. No game or mod configuration is used.
-$domain = Get-Content -LiteralPath "$PSScriptRoot/../RimAgent/Source/Domain/ChatRoomService.cs" -Raw
+$domain = Get-Content -LiteralPath "$PSScriptRoot/../RimMate/Source/Domain/ChatRoomService.cs" -Raw
 $classes = $domain.Substring($domain.IndexOf('internal sealed class ChatRoomMember'))
 $classes = $classes.Substring(0, $classes.IndexOf('private static readonly ConcurrentDictionary'))
 $resolver = $domain.Substring($domain.IndexOf('public static MentionResolution ResolveMentions('))

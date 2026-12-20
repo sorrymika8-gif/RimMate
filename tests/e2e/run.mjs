@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// RimAgent v2 End-to-End Test Suite (runs against live RimWorld -quicktest)
+// RimMate v2 End-to-End Test Suite (runs against live RimWorld -quicktest)
 
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -7,7 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const PORT = Number(process.env.RIMAGENT_PORT || 28081)
+const PORT = Number(process.env.RIMMATE_PORT || 28081)
 const BASE = `http://127.0.0.1:${PORT}`
 
 let passed = 0
@@ -125,7 +125,7 @@ function startSseCollector(agentId, headers = {}) {
 }
 
 async function main() {
-  console.log(`[E2E] Waiting for RimAgent at ${BASE} ...`)
+  console.log(`[E2E] Waiting for RimMate at ${BASE} ...`)
   const health = await waitForInGame()
   console.log(`[E2E] Connected! colony="${health.colonyName}" (${health.colonyId}) tick=${health.tick} testMode=${health.testMode}`)
 
@@ -267,7 +267,7 @@ async function main() {
         assert(approx(unboundScaled.stats.workSpeed, unboundBase.stats.workSpeed, 0.05),
           `unbound human leaked workSpeed: ${unboundScaled?.stats.workSpeed} vs ${unboundBase.stats.workSpeed}`)
 
-        // Verify RimAgent base rule: switching agent to another pawn grants multipliers immediately,
+        // Verify RimMate base rule: switching agent to another pawn grants multipliers immediately,
         // and switching back reverts the previously bound pawn to 1x immediately.
         const switchIn = await postJson('/api/v1/agents/bind', { agentId: 'ci-agent', pawn: unboundBase.thingId })
         assert(switchIn.data.ok && approx(switchIn.data.agent.pawn.healthScale, unboundBase.healthScale * 5.0, 0.05),
@@ -860,7 +860,7 @@ async function main() {
       method: 'initialize',
       params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'e2e', version: '1.0' } },
     })
-    assert(init.status === 200 && init.sessionId && init.data?.result?.serverInfo?.name === 'rimagent-mcp',
+    assert(init.status === 200 && init.sessionId && init.data?.result?.serverInfo?.name === 'rimmate-mcp',
       `MCP initialize failed: ${JSON.stringify(init)}`)
     assert(String(init.data?.result?.instructions || '').includes('agents room'), 'MCP instructions include chat rooms')
 
@@ -869,15 +869,15 @@ async function main() {
 
     const listed = await mcpPost({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }, init.sessionId)
     const toolNames = (listed.data?.result?.tools || []).map((t) => t.name)
-    assert(new Set(toolNames).size === 19 && toolNames.includes('rimagent_unbind_pawn') && toolNames.includes('rimagent_debug'), 'unexpected set of tools')
+    assert(new Set(toolNames).size === 19 && toolNames.includes('rimmate_unbind_pawn') && toolNames.includes('rimmate_debug'), 'unexpected set of tools')
     const mem = await mcpPost({ jsonrpc: '2.0', id: 43, method: 'tools/call',
-      params: { name: 'rimagent_memory', arguments: { room: 'all', limit: 200 } } }, init.sessionId)
+      params: { name: 'rimmate_memory', arguments: { room: 'all', limit: 200 } } }, init.sessionId)
     assert(JSON.parse(mem.data.result.content[0].text).room === 'all', 'wrong MCP memory label')
-    assert(toolNames.includes('rimagent_health') && toolNames.includes('rimagent_chat') && toolNames.includes('rimagent_say'),
+    assert(toolNames.includes('rimmate_health') && toolNames.includes('rimmate_chat') && toolNames.includes('rimmate_say'),
       `MCP tools/list missing tools: ${toolNames.join(',')}`)
 
     const invoke = async (name, args) => (await mcpPost({ jsonrpc: '2.0', id: 404, method: 'tools/call',
-      params: { name: 'rimagent_' + name, arguments: args } }, init.sessionId)).data.result
+      params: { name: 'rimmate_' + name, arguments: args } }, init.sessionId)).data.result
     for (const [tool,args] of [['pawn',{action:'reset_work'}],['build',{action:'debug_set_mode',enabled:true}],
       ['unbind_pawn',{agentId:'ci-agent'}],['work',{action:'reset_work'}],['say',{text:'bad room',room:'oops'}]]) {
       const result = await invoke(tool,args)
@@ -887,11 +887,11 @@ async function main() {
       jsonrpc: '2.0',
       id: 3,
       method: 'tools/call',
-      params: { name: 'rimagent_health', arguments: {} },
+      params: { name: 'rimmate_health', arguments: {} },
     }, init.sessionId)
     const healthPayload = JSON.parse(healthCall.data?.result?.content?.[0]?.text || '{}')
     assert(healthPayload.ok === true && healthPayload.transport === 'streamable-http',
-      `MCP rimagent_health failed: ${JSON.stringify(healthPayload)}`)
+      `MCP rimmate_health failed: ${JSON.stringify(healthPayload)}`)
 
     // A health probe and an inspection do not count as actual companion activity.
     const slot = (await getJson('/api/v1/harness/desired')).data.harnesses[0]
@@ -900,10 +900,10 @@ async function main() {
     const call = async (id, name, args = {}) => mcpPost({
       jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: { agentId: slot.agentId, ...args } },
     }, init.sessionId)
-    await call(51, 'rimagent_health')
+    await call(51, 'rimmate_health')
     await getJson('/api/v1/agents/' + slot.agentId)
     assert((await member())?.isOnline === false, 'a passive health/detail probe must not fake presence')
-    await call(52, 'rimagent_wait_for_event', { timeoutSec: 1 })
+    await call(52, 'rimmate_wait_for_event', { timeoutSec: 1 })
     assert((await member())?.isOnline === true, 'a completed wait must keep the agent online')
     const after = (await getJson('/api/v1/harness/desired')).data
     assert(after.harnesses[0].connectionState === 'connected', 'presence and dashboard agree')
@@ -915,7 +915,7 @@ async function main() {
       jsonrpc: '2.0',
       id: 100 + i,
       method: 'tools/call',
-      params: { name: 'rimagent_wait_for_event', arguments: { timeoutSec: 2, agentId: 'mcp-e2e' } },
+      params: { name: 'rimmate_wait_for_event', arguments: { timeoutSec: 2, agentId: 'mcp-e2e' } },
     }, init.sessionId)).data, 'mcp-e2e', '唤醒内置MCP测试')
     const cursor = async () => JSON.parse((await invoke('wait_for_event',{afterSeq:0,timeoutSec:0})).content[0].text)
     const a = await cursor(), b = await cursor()
@@ -924,8 +924,8 @@ async function main() {
     assert(!unbind.isError && JSON.parse(unbind.content[0].text).changed, 'MCP unbind failed')
   })
 
-  await test('Native Stdio MCP Bridge (RimAgentMcp.exe): proxy-immune live RPC, parallel calls & event wake', async () => {
-    const bridgeExe = process.env.E2E_BRIDGE || path.resolve(__dirname, '../../RimAgent/Companion/RimAgentMcp.exe')
+  await test('Native Stdio MCP Bridge (RimMateMcp.exe): proxy-immune live RPC, parallel calls & event wake', async () => {
+    const bridgeExe = process.env.E2E_BRIDGE || path.resolve(__dirname, '../../RimMate/Companion/RimMateMcp.exe')
     const child = spawn(bridgeExe, ['--url', BASE, '--agent-id', 'stdio-e2e'], {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: {
@@ -957,7 +957,7 @@ async function main() {
     const sendRpc = (id, method, params, timeoutMs = 15000) => new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id)
-        reject(new Error(`RimAgentMcp.exe timeout on ${method} (id=${id})`))
+        reject(new Error(`RimMateMcp.exe timeout on ${method} (id=${id})`))
       }, timeoutMs)
       pending.set(id, {
         resolve: (m) => { clearTimeout(timer); resolve(m) },
@@ -970,14 +970,14 @@ async function main() {
 
     try {
       const init = await sendRpc(1, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'e2e', version: '1.0' } })
-      assert(init.result?.serverInfo?.name === 'rimagent-mcp', `stdio init failed: ${JSON.stringify(init)}`)
+      assert(init.result?.serverInfo?.name === 'rimmate-mcp', `stdio init failed: ${JSON.stringify(init)}`)
       child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n')
 
       const [ping, list, healthRpc, col] = await Promise.all([
         sendRpc(2, 'ping', {}),
         sendRpc(3, 'tools/list', {}),
-        sendRpc(4, 'tools/call', { name: 'rimagent_health', arguments: {} }),
-        sendRpc(5, 'tools/call', { name: 'rimagent_get_colony', arguments: { agentId: 'stdio-e2e' } }),
+        sendRpc(4, 'tools/call', { name: 'rimmate_health', arguments: {} }),
+        sendRpc(5, 'tools/call', { name: 'rimmate_get_colony', arguments: { agentId: 'stdio-e2e' } }),
       ])
       assert(ping.result && typeof ping.result === 'object', `stdio ping failed: ${JSON.stringify(ping)}`)
       assert((list.result?.tools || []).length === 19, `stdio tools/list count wrong: ${JSON.stringify(list)}`)
@@ -990,7 +990,7 @@ async function main() {
       const registration = await postJson('/api/v1/agents/bind', { agentId: 'stdio-e2e', pawn: firstPawn.thingId })
       assert(registration.data.ok, 'stdio target registration')
       await expectChatWake(i => sendRpc(100 + i, 'tools/call', {
-        name: 'rimagent_wait_for_event', arguments: { agentId: 'stdio-e2e', timeoutSec: 2 },
+        name: 'rimmate_wait_for_event', arguments: { agentId: 'stdio-e2e', timeoutSec: 2 },
       }, 10000), 'stdio-e2e', '唤醒原生Stdio桥接测试')
     } finally {
       child.stdin.end()
@@ -1103,7 +1103,7 @@ async function main() {
             && p.raceLabel === '人工智能'
             && p.lifeExpectancy >= 999999
             && Math.abs((p.healthScale || 0) - 30) < 0.01
-            && (process.env.E2E_WITHOUT_BIOTECH === '1' ? p.xenotypeDef == null : p.xenotypeDef === 'RimAgent_AI_Xenotype')
+            && (process.env.E2E_WITHOUT_BIOTECH === '1' ? p.xenotypeDef == null : p.xenotypeDef === 'RimMate_AI_Xenotype')
             && hasBeauty2
             && String(ag.systemPrompt || '').includes(eb.keyword)
         })
@@ -1129,7 +1129,7 @@ async function main() {
       }
       await postJson('/api/v1/test/multipliers', { healthScale: 30.0 })
 
-      // Verify RimAgent single base rule + character-mod opt-in policy:
+      // Verify RimMate single base rule + character-mod opt-in policy:
       // 1) By default (keepMultipliersWhenUnbound=false), unbinding reverts the character pawn to 1x.
       // 2) When the character mod sets keepMultipliersWhenUnbound=true, the unbound pawn keeps 30x.
       // 3) Setting it back to false reverts the unbound pawn to 1x again.
@@ -1252,7 +1252,7 @@ async function main() {
 
   await test('DSH replaces old listeners and rejects their receipts without affecting other harnesses', async () => {
     const ac = new AbortController()
-    const header = 'X-RimAgent-Dsh-Listener'
+    const header = 'X-RimMate-Dsh-Listener'
     const subscribe = async () => {
       const res = await fetch(BASE + '/api/v1/events/stream', {
         headers: { [header]: 'subscribe' }, signal: AbortSignal.any([ac.signal, AbortSignal.timeout(15000)]),
@@ -1287,7 +1287,7 @@ async function main() {
     } finally { ac.abort() }
   })
 
-  const signal = key => path.join(process.env.RIMAGENT_DATA_DIR, 'persona-' + key + '.txt')
+  const signal = key => path.join(process.env.RIMMATE_DATA_DIR, 'persona-' + key + '.txt')
   async function runProbe(start, finish) {
     writeFileSync(signal(start), '', { flag: 'wx' })
     const until = Date.now() + 45000
@@ -1298,7 +1298,7 @@ async function main() {
     }
     throw new Error('Persona probe timeout: ' + finish)
   }
-  async function personaRpc(agentId, name = 'rimagent_get_colony') {
+  async function personaRpc(agentId, name = 'rimmate_get_colony') {
     const rpc = await postJson('/mcp?agentId=' + agentId, {
       jsonrpc: '2.0', id: 51, method: 'tools/call', params: { name, arguments: { agentId, timeoutSec: 1 } },
     })
@@ -1321,7 +1321,7 @@ async function main() {
       persona = JSON.parse(await runProbe('start', 'ready'))
       if (initial.colony.characterMods.length > 1)
         assert(persona.secondId && persona.secondId !== persona.characterId, 'missing cross-character roll test')
-      const events = async id => (await personaRpc(id, 'rimagent_wait_for_event')).events || []
+      const events = async id => (await personaRpc(id, 'rimmate_wait_for_event')).events || []
       const changed = e => e.event === 'persona_changed'
       assert((await events('gpt')).some(changed), 'missing save notification')
       const otherEvents = await events('persona-other')
@@ -1342,8 +1342,8 @@ async function main() {
       const detached = (await personaRpc('gpt')).myAgent
       assert(!detached.bound && !detached.systemPrompt && !detached.characterId, 'stale persona after unbind')
       assert((await bind('gpt', characterId)).systemPrompt === characterText, 'lost edit after rebind')
-      const config = readFileSync(path.join(process.env.RIMAGENT_DATA_DIR, 'config.json'), 'utf8')
-      assert(!config.includes(ordinaryText) && !config.includes(characterText.split('\n')[0]), 'copied player text to RimAgent')
+      const config = readFileSync(path.join(process.env.RIMMATE_DATA_DIR, 'config.json'), 'utf8')
+      assert(!config.includes(ordinaryText) && !config.includes(characterText.split('\n')[0]), 'copied player text to RimMate')
     })
   }
 
@@ -1407,7 +1407,7 @@ async function main() {
   }
 
   if (persona) {
-    await test('Clear in RimTalk and read restored preset from RimAgent', async () => {
+    await test('Clear in RimTalk and read restored preset from RimMate', async () => {
       assert(await runProbe('clear', 'done') === 'PASS', 'native clear failed')
       assert((await personaRpc('gpt')).myAgent.systemPrompt === preset, 'preset not restored')
       assert((await personaRpc('persona-alt')).myAgent.systemPrompt === persona.ordinaryText, 'cleared another pawn')

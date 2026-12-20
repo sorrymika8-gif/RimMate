@@ -10,15 +10,15 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-if (-not $Destination) { $Destination = Join-Path $repo ('dist\RimAgent-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
+if (-not $Destination) { $Destination = Join-Path $repo ('dist\RimMate-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
 $Destination = [IO.Path]::GetFullPath($Destination, $PWD.ProviderPath)
 if (Test-Path -LiteralPath $Destination) { throw "Please use a fresh output directory: $Destination" }
 $out = Join-Path $Destination 'Mods'
-$packages = [ordered]@{ RimAgent='rimagent.core' }
+$packages = [ordered]@{ RimMate='rimmate.core' }
 if (!$CoreOnly) {
-    $packages.GeminiGirl = 'rimagent.geminigirl'
+    $packages.GeminiGirl = 'rimmate.geminigirl'
     $packages.DSWhaleGirl = 'ds.whale.girl'
-    $packages.GPTDragonGirl = 'rimagent.gptdragongirl'
+    $packages.GPTDragonGirl = 'rimmate.gptdragongirl'
 }
 Add-Type -AssemblyName System.Drawing
 if ($PreviewPath) {
@@ -44,9 +44,9 @@ if ($FromCandidate) {
     & (Join-Path $repo 'build.ps1') -RimWorld $RimWorld -PackageRoot $out -Only @($packages.Keys)
 }
 if ($PreviewPath) {
-    Copy-Item -LiteralPath $preview.FullName -Destination (Join-Path $out 'RimAgent\About\Preview.png') -Force
+    Copy-Item -LiteralPath $preview.FullName -Destination (Join-Path $out 'RimMate\About\Preview.png') -Force
 }
-$version = (Get-Content -LiteralPath (Join-Path $out 'RimAgent\Companion\package.json') -Raw | ConvertFrom-Json).version
+$version = (Get-Content -LiteralPath (Join-Path $out 'RimMate\Companion\package.json') -Raw | ConvertFrom-Json).version
 $ids = @{}
 $png = 0
 $xml = 0
@@ -56,15 +56,15 @@ foreach ($name in $packages.Keys) {
     [xml]$about = Get-Content -LiteralPath $aboutPath -Raw
     $info = $about.ModMetaData
     if ($info.packageId -ne $packages[$name] -or '1.7' -notin $info.supportedVersions.li) { throw "Bad metadata for $name" }
-    if ($name -eq 'RimAgent') {
+    if ($name -eq 'RimMate') {
         if ($info.modVersion -ne $version) { throw 'Core and MCP versions differ' }
         foreach ($scriptName in 'server.js','dsh-autoconnect.mjs') {
             & node --check (Join-Path $dir "Companion\$scriptName")
             if ($LASTEXITCODE -ne 0) { throw "$scriptName parse error" }
         }
     } else {
-        $dep = $info.SelectSingleNode("modDependencies/li[packageId='rimagent.core']")
-        if (-not $dep -or 'rimagent.core' -notin $info.loadAfter.li) { throw "$name lacks core dependency or load order" }
+        $dep = $info.SelectSingleNode("modDependencies/li[packageId='rimmate.core']")
+        if (-not $dep -or 'rimmate.core' -notin $info.loadAfter.li) { throw "$name lacks core dependency or load order" }
         if ($CoreWorkshopId) {
             $link = $dep.SelectSingleNode('steamWorkshopUrl')
             if (-not $link) { $link = $dep.AppendChild($about.CreateElement('steamWorkshopUrl')) }

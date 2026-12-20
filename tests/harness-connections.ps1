@@ -1,8 +1,8 @@
 # Run with pwsh in a fresh process. Compile the actual state classes without RimWorld.
 $ErrorActionPreference = 'Stop'
-$src = Join-Path (Split-Path -Parent $PSScriptRoot) 'RimAgent/Source'
+$src = Join-Path (Split-Path -Parent $PSScriptRoot) 'RimMate/Source'
 $cases = @"
-namespace RimAgent.Harness {
+namespace RimMate.Harness {
     public static class ConnectionCases {
         public static void Run() {
             var c = new HarnessConnections();
@@ -62,6 +62,6 @@ namespace RimAgent.Harness {
 "@
 $source = Get-Content -LiteralPath (Join-Path $src 'Harness/HarnessConnections.cs') -Raw -Encoding UTF8
 $presence = Get-Content -LiteralPath (Join-Path $src 'Domain/AgentPresence.cs') -Raw -Encoding UTF8
-Add-Type -TypeDefinition ('using System.Threading; ' + $source + $presence.Substring($presence.IndexOf('namespace RimAgent.Domain')) + $cases)
-[RimAgent.Harness.ConnectionCases]::Run()
+Add-Type -TypeDefinition ('using System.Threading; ' + $source + $presence.Substring($presence.IndexOf('namespace RimMate.Domain')) + $cases)
+[RimMate.Harness.ConnectionCases]::Run()
 Write-Output '[PASS] scoped retries, confirmation, timeout, rearm, presence, concurrent streams'

@@ -1,5 +1,5 @@
 #requires -Version 7.2
-param([string]$Source = (Join-Path $PSScriptRoot '..\RimAgent\Source\Harness\HarnessManager.cs'))
+param([string]$Source = (Join-Path $PSScriptRoot '..\RimMate\Source\Harness\HarnessManager.cs'))
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'This test uses Windows paths.' }
 $sourceText = Get-Content -LiteralPath $Source -Encoding utf8 -Raw
@@ -110,14 +110,14 @@ $unit += @'
         }
     }
 }
-namespace RimAgent.Core {
+namespace RimMate.Core {
     class HarnessConfig {
         public string Kind = "codex", ProcessName = "Codex", ExecutablePath = "", Id = "test", DisplayName = "test", AgentId = "a";
         public bool Enabled = true;
     }
     static class AgentLog { public static void Info(string text) {} public static void Warn(string text) {} }
 }
-namespace RimAgent.Domain { class ColonySession { public System.Threading.CancellationToken Lifetime => default; } }
+namespace RimMate.Domain { class ColonySession { public System.Threading.CancellationToken Lifetime => default; } }
 '@
 Add-Type -TypeDefinition $unit
-[RimAgent.Harness.ProcessTests]::Run()
+[RimMate.Harness.ProcessTests]::Run()

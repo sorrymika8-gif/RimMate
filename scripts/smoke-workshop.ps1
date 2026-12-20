@@ -6,7 +6,7 @@ param(
     [ValidateSet('core','gemini','ds','gpt','geDs','geGpt','dsGpt','all')]
     [string[]]$Cases = @('dsGpt','all','core','gpt','ds','gemini','geGpt','geDs'),
     [ValidateSet('On','Off')][string[]]$Biotech = @('On','Off'),
-    [string]$OutputDirectory = (Join-Path $env:TEMP ('RimAgent-results-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
+    [string]$OutputDirectory = (Join-Path $env:TEMP ('RimMate-results-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
     [int]$Port = 28081,
     [switch]$CoreOnly
 )
@@ -22,7 +22,7 @@ if ($CoreOnly) {
     $Cases = @('core')
     if (!$PSBoundParameters.ContainsKey('Biotech')) { $Biotech = @('Off', 'On') }
 } else {
-    $verifyArgs.Package = @('RimAgent','GeminiGirl','DSWhaleGirl','GPTDragonGirl')
+    $verifyArgs.Package = @('RimMate','GeminiGirl','DSWhaleGirl','GPTDragonGirl')
 }
 & $verify @verifyArgs
 $matrix = @{

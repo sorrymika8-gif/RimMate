@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
-import { apply } from '../RimAgentMCP/dsh-autoconnect.mjs'
+import { apply } from '../RimMateMCP/dsh-autoconnect.mjs'
 
 const slot = { id: 'dsh-main', kind: 'dsh', enabled: true, agentId: 'deepseek', wakeId: 'wake1' }
 const existing = { agentId: 'deepseek', harnessId: slot.id, conversationId: 'chat1', state: 'resumed' }
 const receipt = { ...existing, sessionId: 'load1', wakeId: slot.wakeId }
-const dedicatedPath = path.resolve('simulated', 'RimAgent', 'dsh-workspace')
-const managedConfig = { workspacePath: dedicatedPath, createRimAgentWorkspace: true }
+const dedicatedPath = path.resolve('simulated', 'RimMate', 'dsh-workspace')
+const managedConfig = { workspacePath: dedicatedPath, createRimMateWorkspace: true }
 
 async function start(t, initial = {}, config = {}) {
   const desired = {
@@ -75,7 +75,7 @@ async function start(t, initial = {}, config = {}) {
   t.mock.method(fs, 'existsSync', () => false)
   t.mock.method(console, 'warn', (...args) => warnings.push(args))
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    const header = 'X-RimAgent-Dsh-Listener'
+    const header = 'X-RimMate-Dsh-Listener'
     listenerIds.push(options.headers?.[header])
     if (url.endsWith('/events/stream')) return {
       ok: true, headers: new Headers({ [header]: 'listener-1' }), body: { getReader: () => reader },
@@ -96,7 +96,7 @@ async function start(t, initial = {}, config = {}) {
     }
     throw new Error('Unexpected fetch')
   })
-  apply(ctx, { rimagentUrl: 'https://rimagent.invalid', workspacePath: '/fake/workspace', ...config })
+  apply(ctx, { rimmateUrl: 'https://rimmate.invalid', workspacePath: '/fake/workspace', ...config })
   t.after(() => {
     dispose()
     deliver?.({ done: true })
@@ -117,10 +117,10 @@ test('Bootstrap and resume read the current pawn and ignore stale character hint
   assert.deepEqual(sim.reports.map(r => r.state), ['created', 'resumed'])
   for (const { content } of sim.prompts) {
     const { text } = content[0]
-    assert.match(text, /rimagent_get_colony\(agentId="deepseek"\)/)
+    assert.match(text, /rimmate_get_colony\(agentId="deepseek"\)/)
     assert.match(text, /myAgent\.systemPrompt/)
     assert.match(text, /persona_changed/)
-    assert.doesNotMatch(text, /old-(?:name|pawn|persona)|rimagent_bind_pawn/)
+    assert.doesNotMatch(text, /old-(?:name|pawn|persona)|rimmate_bind_pawn/)
   }
 })
 
@@ -138,7 +138,7 @@ test('Explicit setup registers only the game-created directory once and reuses i
   await sim.wake()
   sim.desired.sessionId = 'load2'
   await sim.wake()
-  assert.deepEqual(registrations, [{ dir: dedicatedPath, name: 'RimAgent' }])
+  assert.deepEqual(registrations, [{ dir: dedicatedPath, name: 'RimMate' }])
   assert.deepEqual(sim.createRequests, [{ workspaceId: 'ws' }])
   assert.deepEqual(sim.reports.map(r => r.state), ['created', 'resumed'])
   assert.deepEqual(sim.warnings, [])
@@ -146,10 +146,10 @@ test('Explicit setup registers only the game-created directory once and reuses i
 
 for (const [label, config] of [
   ['manual', { workspacePath: dedicatedPath }],
-  ['string flag', { ...managedConfig, createRimAgentWorkspace: 'true' }],
-  ['relative path', { ...managedConfig, workspacePath: path.join('RimAgent', 'dsh-workspace') }],
+  ['string flag', { ...managedConfig, createRimMateWorkspace: 'true' }],
+  ['relative path', { ...managedConfig, workspacePath: path.join('RimMate', 'dsh-workspace') }],
   ['personal directory', { ...managedConfig, workspacePath: path.resolve('personal', 'dsh-workspace') }],
-  ['different child', { ...managedConfig, workspacePath: path.resolve('RimAgent', 'other') }],
+  ['different child', { ...managedConfig, workspacePath: path.resolve('RimMate', 'other') }],
 ]) {
   test(`No workspace registration for ${label}`, async t => {
     const sim = await start(t, {}, config)
@@ -219,7 +219,7 @@ test('A saved id and a matching title in another workspace cannot take over a pe
   const sim = await start(t, { colonyName: 'Home', sessions: { deepseek: { ...existing, conversationId: 'other' } } })
   sim.desired.inGame = true
   sim.workspace.sessionIds.push('blank')
-  sim.items.push({ sessionId: 'blank', blank: true }, { sessionId: 'other', title: 'RimAgent · Home (deepseek)' })
+  sim.items.push({ sessionId: 'blank', blank: true }, { sessionId: 'other', title: 'RimMate · Home (deepseek)' })
   await sim.wake()
   assert.deepEqual(sim.createRequests, [])
   assert.deepEqual(sim.renames, [])
@@ -244,7 +244,7 @@ test('An unbound slot never adopts an exact title match, even in its own workspa
   const sim = await start(t, { colonyName: 'Home' })
   sim.desired.inGame = true
   sim.registry.archivedSessionIds = ['archived']
-  const title = 'RimAgent · Home (deepseek) [home]'
+  const title = 'RimMate · Home (deepseek) [home]'
   sim.workspace.sessionIds.push('blank', 'archived', 'own')
   sim.items.push({ sessionId: 'blank', title, blank: true }, { sessionId: 'archived', title, running: true },
     { sessionId: 'other', title, running: true }, { sessionId: 'own', title })
@@ -261,7 +261,7 @@ test('Invalid slot, blank, archived or unavailable saved IDs do not fall back to
   sim.registry.archivedSessionIds = ['archived']
   sim.workspace.sessionIds.push('blank', 'archived', 'chat1')
   sim.items.push({ sessionId: 'blank', blank: true }, { sessionId: 'archived', running: true },
-    { sessionId: 'chat1', title: 'RimAgent · Home (deepseek) [home]' })
+    { sessionId: 'chat1', title: 'RimMate · Home (deepseek) [home]' })
   for (const override of [{ harnessId: '' }, { harnessId: 'other' }, { conversationId: 'blank' },
     { conversationId: 'archived' }, { conversationId: 'missing' }]) {
     sim.desired.sessions.deepseek = { ...existing, ...override }
@@ -415,7 +415,7 @@ test('Ambiguous title cannot replace an ID and session creation is optional', as
   const sim = await start(t, { colonyName: 'Home', harnesses: [{ ...slot, allowNewSession: false }] })
   sim.desired.inGame = true
   for (const sessionId of ['a', 'b']) {
-    sim.items.push({ sessionId, title: 'RimAgent · Home (deepseek) [home]' })
+    sim.items.push({ sessionId, title: 'RimMate · Home (deepseek) [home]' })
     sim.workspace.sessionIds.push(sessionId)
   }
   await sim.wake()
@@ -514,7 +514,7 @@ test('Cordis profile reload cancels each old event stream before the next mount'
     })
   })
   for (let i = 0; i < 3; i++) {
-    apply(ctx, { rimagentUrl: 'https://rimagent.invalid' })
+    apply(ctx, { rimmateUrl: 'https://rimmate.invalid' })
     assert.equal(streams.filter(s => !s.aborted).length, 1)
     await effects.pop()()
     assert.ok(streams.every(s => s.aborted))
@@ -537,8 +537,8 @@ test('A stream without a listener ID is closed before requesting work', async t 
     requests.push(url)
     return { ok: true, headers: new Headers(), body: { cancel: cancelled.resolve } }
   })
-  apply(ctx, { rimagentUrl: 'https://rimagent.invalid' })
+  apply(ctx, { rimmateUrl: 'https://rimmate.invalid' })
   t.after(() => dispose())
   await cancelled.promise
-  assert.deepEqual(requests, ['https://rimagent.invalid/api/v1/events/stream'])
+  assert.deepEqual(requests, ['https://rimmate.invalid/api/v1/events/stream'])
 })

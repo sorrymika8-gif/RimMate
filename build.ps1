@@ -1,11 +1,11 @@
-# Build RimAgent for RimWorld 1.7 and optionally install it into the game's Mods folder.
+# Build RimMate for RimWorld 1.7 and optionally install it into the game's Mods folder.
 # RimWorld 1.7 runs on .NET 10, so we compile against the game's own assemblies
 # with the Roslyn shipped in the installed .NET SDK (no .NET 10 SDK needed).
 param(
     [string]$RimWorld = 'D:\SteamLibrary\steamapps\common\RimWorld',
     [string]$HarmonyDll,
     [string]$RimTalkDll,
-    [ValidateSet('RimAgent', 'GeminiGirl', 'DSWhaleGirl', 'GPTDragonGirl', 'DemSisWeaponFix')]
+    [ValidateSet('RimMate', 'GeminiGirl', 'DSWhaleGirl', 'GPTDragonGirl', 'DemSisWeaponFix')]
     [string[]]$Only = @(),
     [string]$PackageRoot,
     [switch]$NoInstall
@@ -50,16 +50,16 @@ function Build-Mod([string]$name) {
         (Join-Path $RimWorld 'UnityStubs.dll')
     )
     if (Test-Path $harmony) { $refs += $harmony }
-    if ($name -eq 'RimAgent') {
+    if ($name -eq 'RimMate') {
         if (-not (Test-Path $rimtalk)) { throw "RimTalk.dll not found at $rimtalk" }
         $refs += $rimtalk
         $refs += Join-Path $RimWorld 'System.Xml.ReaderWriter.dll'
         $refs += Join-Path $RimWorld 'System.Private.Xml.dll'
     }
     if ($name -eq 'GeminiGirl' -or $name -eq 'DSWhaleGirl' -or $name -eq 'GPTDragonGirl') {
-        $rimAgentDll = Join-Path $here 'RimAgent\Assemblies\RimAgent.dll'
-        if (-not (Test-Path $rimAgentDll)) { throw "RimAgent.dll not found at $rimAgentDll (build RimAgent first)" }
-        $refs += $rimAgentDll
+        $rimMateDll = Join-Path $here 'RimMate\Assemblies\RimMate.dll'
+        if (-not (Test-Path $rimMateDll)) { throw "RimMate.dll not found at $rimMateDll (build RimMate first)" }
+        $refs += $rimMateDll
     }
     foreach ($n in $coreNames) {
         $p = Join-Path $RimWorld $n
@@ -80,23 +80,23 @@ function Build-Mod([string]$name) {
     if ($LASTEXITCODE -ne 0) { throw "[$name] compile failed (exit $LASTEXITCODE)" }
     Write-Host "[$name] compiled -> $(Join-Path $outdir ($name + '.dll'))"
 
-    if ($name -eq 'RimAgent') {
+    if ($name -eq 'RimMate') {
         $compDir = Join-Path $proj 'Companion'
         $compSkillDir = Join-Path $compDir 'skills\rimworld-play'
         New-Item -ItemType Directory -Force -Path $compSkillDir | Out-Null
-        Copy-Item (Join-Path $here 'RimAgentMCP\server.js') (Join-Path $compDir 'server.js') -Force
-        [ordered]@{ name='rimagent-mcp'; type='module'; version=(Get-Content -Raw (Join-Path $here 'RimAgentMCP\package.json') | ConvertFrom-Json).version; main='server.js'; private=$true } |
+        Copy-Item (Join-Path $here 'RimMateMCP\server.js') (Join-Path $compDir 'server.js') -Force
+        [ordered]@{ name='rimmate-mcp'; type='module'; version=(Get-Content -Raw (Join-Path $here 'RimMateMCP\package.json') | ConvertFrom-Json).version; main='server.js'; private=$true } |
             ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath (Join-Path $compDir 'package.json')
-        Copy-Item (Join-Path $here 'RimAgentMCP\auto-connect.ps1') (Join-Path $compDir 'auto-connect.ps1') -Force
-        Copy-Item (Join-Path $here 'RimAgentMCP\dsh-autoconnect.mjs') (Join-Path $compDir 'dsh-autoconnect.mjs') -Force
+        Copy-Item (Join-Path $here 'RimMateMCP\auto-connect.ps1') (Join-Path $compDir 'auto-connect.ps1') -Force
+        Copy-Item (Join-Path $here 'RimMateMCP\dsh-autoconnect.mjs') (Join-Path $compDir 'dsh-autoconnect.mjs') -Force
         Copy-Item (Join-Path $here '.agents\skills\rimworld-play\SKILL.md') (Join-Path $compSkillDir 'SKILL.md') -Force
 
-        # Build zero-dependency native .NET Framework 4.x always-online Stdio MCP bridge (RimAgentMcp.exe)
+        # Build zero-dependency native .NET Framework 4.x always-online Stdio MCP bridge (RimMateMcp.exe)
         $fxDir = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
         $fxCsc = Join-Path $fxDir 'csc.exe'
         if (-not (Test-Path $fxCsc)) { throw "NET Framework 4.x csc.exe not found at $fxCsc" }
-        $bridgeOut = Join-Path $compDir 'RimAgentMcp.exe'
-        $bridgeSrc = Join-Path $proj 'Bridge\RimAgentMcpBridge.cs'
+        $bridgeOut = Join-Path $compDir 'RimMateMcp.exe'
+        $bridgeSrc = Join-Path $proj 'Bridge\RimMateMcpBridge.cs'
         $catalogSrc = Join-Path $proj 'Source\Transport\McpToolCatalog.cs'
         & $fxCsc /nologo /target:exe /platform:anycpu /optimize+ /utf8output /codepage:65001 `
             "/out:$bridgeOut" `
@@ -104,9 +104,9 @@ function Build-Mod([string]$name) {
             "/r:$(Join-Path $fxDir 'System.Core.dll')" `
             "/r:$(Join-Path $fxDir 'System.Net.Http.dll')" `
             $bridgeSrc $catalogSrc
-        if ($LASTEXITCODE -ne 0) { throw "[RimAgent] RimAgentMcp.exe compile failed (exit $LASTEXITCODE)" }
+        if ($LASTEXITCODE -ne 0) { throw "[RimMate] RimMateMcp.exe compile failed (exit $LASTEXITCODE)" }
         $bridgeSizeKb = [Math]::Round((Get-Item $bridgeOut).Length / 1KB, 1)
-        Write-Host "[RimAgent] compiled native stdio MCP bridge -> $bridgeOut (${bridgeSizeKb} KB)"
+        Write-Host "[RimMate] compiled native stdio MCP bridge -> $bridgeOut (${bridgeSizeKb} KB)"
     }
 
     if (-not $NoInstall) {
@@ -124,9 +124,9 @@ function Build-Mod([string]$name) {
             $files += Get-ChildItem -LiteralPath (Join-Path $proj $folder) -Filter $filter -File -Recurse |
                 ForEach-Object { $_.FullName.Substring($proj.Length + 1) }
         }
-        if ($name -eq 'RimAgent') {
+        if ($name -eq 'RimMate') {
             $files += @('Companion\server.js', 'Companion\package.json', 'Companion\auto-connect.ps1',
-                'Companion\dsh-autoconnect.mjs', 'Companion\RimAgentMcp.exe', 'Companion\skills\rimworld-play\SKILL.md')
+                'Companion\dsh-autoconnect.mjs', 'Companion\RimMateMcp.exe', 'Companion\skills\rimworld-play\SKILL.md')
         }
         foreach ($file in $files) {
             $target = Join-Path $dest $file
@@ -137,7 +137,7 @@ function Build-Mod([string]$name) {
     }
 }
 
-$mods = @('RimAgent')
+$mods = @('RimMate')
 if ($Only.Count -gt 0) { $mods = $Only }
 foreach ($m in $mods) { Build-Mod $m }
 

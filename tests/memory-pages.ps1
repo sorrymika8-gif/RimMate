@@ -1,7 +1,7 @@
 #requires -Version 7.4
 # Run in a fresh pwsh. Use the production store and event routing, with a private log directory.
 $ErrorActionPreference = 'Stop'
-$source = Join-Path $PSScriptRoot '../RimAgent/Source'
+$source = Join-Path $PSScriptRoot '../RimMate/Source'
 $http = Get-Content -LiteralPath "$source/Transport/HttpServer.cs" -Raw
 $start = $http.IndexOf('public static bool ShouldDeliver(')
 $delivery = $http.Substring($start, $http.IndexOf('private static bool ShouldDeliver(') - $start)
@@ -9,19 +9,19 @@ $fixture = @'
 using System;
 using System.IO;
 using System.Linq;
-using RimAgent.Memory;
+using RimMate.Memory;
 namespace Verse {
     public class Clock { public int TicksGame => 0; }
     public static class Find { public static Clock TickManager => null; }
     public static class Log { public static void Warning(string message) => throw new Exception(message); }
 }
-namespace RimAgent.Core { public static class AgentConfig { public static string RootDir; } }
-namespace RimAgent.Transport { static class HttpServer {
+namespace RimMate.Core { public static class AgentConfig { public static string RootDir; } }
+namespace RimMate.Transport { static class HttpServer {
 '@ + $delivery + @'
 }}
 public static class HistoryChecks {
     public static void Run(string path) {
-        RimAgent.Core.AgentConfig.RootDir = path;
+        RimMate.Core.AgentConfig.RootDir = path;
         var store = new MemoryStore("check");
         for (int i = 1; i <= 400; i++)
             store.AppendEvent(new EventRecord { Seq = i, Type = "letter", AgentId = i % 2 == 0 ? "b" : "a", SessionId = "first" });
@@ -57,7 +57,7 @@ public static class HistoryChecks {
     }
 }
 '@
-$root = [IO.Directory]::CreateTempSubdirectory('rimagent-history-').FullName
+$root = [IO.Directory]::CreateTempSubdirectory('rimmate-history-').FullName
 try {
     $test = Join-Path $root 'HistoryChecks.cs'
     Set-Content -LiteralPath $test -Value $fixture -Encoding utf8
@@ -66,7 +66,7 @@ try {
     Write-Output '[PASS] Event history across the 400-row cache boundary, heartbeat, filters, reload and chat'
 } finally {
     $dir = (Resolve-Path -LiteralPath $root).ProviderPath
-    if ($dir -eq $root -and [IO.Path]::GetFileName($dir) -like 'rimagent-history-*' -and !(Get-Item -LiteralPath $dir).LinkType) {
+    if ($dir -eq $root -and [IO.Path]::GetFileName($dir) -like 'rimmate-history-*' -and !(Get-Item -LiteralPath $dir).LinkType) {
         Remove-Item -LiteralPath $dir -Recurse -Force
     }
 }

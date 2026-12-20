@@ -1,13 +1,13 @@
 #requires -Version 7.4
 # Compile the actual ID and manual name resolvers against a minimal in-memory world.
 $ErrorActionPreference = 'Stop'
-$source = Join-Path $PSScriptRoot '..\RimAgent\Source'
+$source = Join-Path $PSScriptRoot '..\RimMate\Source'
 $resolver = Get-Content -Raw -LiteralPath (Join-Path $source 'Domain\PawnResolver.cs')
 $window = Get-Content -Raw -LiteralPath (Join-Path $source 'UI\ChatRoomWindow.cs')
 $history = [regex]::Match($window, '(?m)^\s*Pawn speakerPawn = ([^;]+);')
 if (!$history.Success) { throw 'Missing chat speaker resolution' }
 $fixtures = @'
-namespace RimAgent.Core {
+namespace RimMate.Core {
     public class AgentProfile { public string PawnThingId, FallbackName; }
 }
 namespace RimWorld {
@@ -63,7 +63,7 @@ namespace Verse {
         public List<Pawn> AllPawnsAliveOrDead = new();
     }
 }
-namespace RimAgent.Domain {
+namespace RimMate.Domain {
     public static class IdentityCases {
         record Record(string PawnThingId, string Speaker, string AgentId);
         static Pawn Speaker(Record rec) => __HISTORY__;
@@ -106,5 +106,5 @@ namespace RimAgent.Domain {
 }
 '@
 Add-Type -TypeDefinition ($resolver + [Environment]::NewLine + $fixtures.Replace('__HISTORY__', $history.Groups[1].Value))
-[RimAgent.Domain.IdentityCases]::Run()
+[RimMate.Domain.IdentityCases]::Run()
 Write-Output '[PASS] Persisted pawn IDs, manual names, historical speakers, holders, corpses and off-map pawns'
