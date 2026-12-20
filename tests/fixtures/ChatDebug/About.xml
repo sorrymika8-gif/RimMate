@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>RimAgent off-grid debug fixture (isolated quicktest only)</name>
+  <author>RimAgent tests</author>
+  <packageId>rimagent.tests.chatdebug</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>rimagent.core</li>
+  </loadAfter>
+</ModMetaData>

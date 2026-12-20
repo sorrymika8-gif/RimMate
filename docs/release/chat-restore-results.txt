@@ -1,0 +1,37 @@
+[default-013957] errors=0
+Started 35e9b0e9-75b2-4bdd-a466-4d16728d25c3
+PASS automatic open rendered
+PASS automatic open on-screen and receives clicks (16, 214, 410, 560)
+PASS stays closed for 45 frames
+PASS chat launcher button painted on the controls row
+PASS manual toggle rendered
+PASS manual toggle on-screen and receives clicks (16, 214, 410, 560)
+ALL PASS
+
+[optout-014057] errors=0
+Started 35e9b0e9-75b2-4bdd-a466-4d16728d25c3
+PASS explicit opt-out
+PASS stays closed for 45 frames
+PASS chat launcher button painted on the controls row
+PASS launcher button activation simulated
+PASS launcher reopen rendered
+PASS launcher reopen on-screen and receives clicks (16, 214, 410, 560)
+PASS launcher window closed
+PASS manual toggle rendered
+PASS manual toggle on-screen and receives clicks (16, 214, 410, 560)
+ALL PASS
+
+[restored-014149] errors=0
+Started 35e9b0e9-75b2-4bdd-a466-4d16728d25c3
+PASS automatic open rendered
+PASS automatic open on-screen and receives clicks (165, 216, 410, 560)
+PASS stays closed for 45 frames
+PASS chat launcher button painted on the controls row
+PASS launcher button activation simulated
+PASS launcher reopen rendered
+PASS launcher reopen on-screen and receives clicks (165, 216, 410, 560)
+PASS launcher window closed
+PASS manual toggle rendered
+PASS manual toggle on-screen and receives clicks (165, 216, 410, 560)
+ALL PASS
+

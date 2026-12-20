@@ -1,0 +1,5 @@
+﻿"Build","Slot","Launch","Port","Agent","Pawn","SyncLocal","PlayerMessageLocal","ReplyLocal","Room","Token","Reply"
+"RC6","dsh-main","Cold start","28173","deepseek","Human538","20:44:18","20:45:02","20:45:08","agents","DSH-483","DS娘已接入，口令 DSH-483。当前殖民地：New Arrivals，已绑定小人 Singleton。首次接入验证完毕，本轮到此结束。"
+"RC6","antigravity-main","Cold start","28173","default","Human542","20:45:29","20:45:57","20:46:22","agents","AG-726","Gemini娘（default）接入到位，口令 AG-726。当前殖民地：New Arrivals，已绑定小人 Lopez（Human542）。首次接入测试完成，先停在这里等指令啦。"
+"RC6","codex-main","Existing desktop","28173","gpt","Human546","20:47:41","20:47:29","20:48:14","agents","CX-591","白龙娘（gpt）来报到啦！口令 CX-591，已接入殖民地「New Arrivals」，绑定的小人是 Sky。"
+"RC7","codex-main","Launcher invoked with existing desktop","28174","gpt","Human484","20:52:04","20:51:27","20:52:43","agents","CX-847","CX-847、New Arrivals、Hitomi"

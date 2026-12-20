@@ -1,0 +1,55 @@
+Rejected retreat reference targetId missing, dead or downed: qa-missing-pawn
+Rejected attack_melee safety_block: refusing to attack player (gpt)
+Rejected invoke_gizmo ambiguous gizmo label '鸣霄'; select an index from inspect_gizmos
+Rejected invoke_gizmo gizmo index no longer matches labelKeyword; inspect_gizmos again
+Rejected invoke_gizmo selected gizmo does not accept an ability target, check kind and index
+Rejected invoke_gizmo safety_block: player in direct target: gpt
+Rejected invoke_gizmo safety_block: can only invoke pawn gizmos on the bound pawn
+Cast 龙语：鸣霄 { x: 105, z: 126 } 5 -> 4 at 29217830
+Rejected debug_set_mode agent_id_mismatch: use the connected agent
+Rejected debug_set_mode action is not in rimagent_build
+Rejected debug_build_comms occupied cell in footprint would remove another object
+Mode off/on, failed preview and tool isolation checks passed
+Off-grid preview accepted 147 148
+Built {
+  thingId: 'CommsConsole1525362',
+  x: 141,
+  z: 151,
+  powered: false,
+  usable: false
+Rejected debug_build_comms occupied cell in footprint would remove another object
+Powered {
+  thingId: 'CommsConsole1525362',
+  x: 141,
+  z: 151,
+  powered: true,
+  usable: true
+Rejected inspect_menu thingId is no longer at the provided x/z; inspect_menu again
+  factionDef: 'OutlanderRoughPig',
+  factionName: '斯库阿-利波格联盟',
+  goodwill: -80
+Rejected exec_menu supply labelKeyword from inspect_menu, with the full label when using index
+Rejected exec_menu right-click option changed; inspect_menu again and supply the full label with its index
+Rejected exec_menu comms calls require an unambiguous target, index and complete label from inspect_menu
+  x: 141,
+  z: 151,
+  state: 'pending',
+  factionDef: 'OutlanderRoughPig',
+  factionName: '斯库阿-利波格联盟',
+Answer {
+  state: 'open',
+  factionDef: 'OutlanderRoughPig',
+  factionName: '斯库阿-利波格联盟',
+  goodwill: -80,
+Rejected exec_dialog stale dialogId or changed options; inspect_dialog again
+Ended {
+  state: 'closed',
+  factionDef: 'OutlanderRoughPig',
+  factionName: '斯库阿-利波格联盟',
+  goodwill: -80
+Rejected exec_dialog no interaction owned by this agent on the active map
+PASS both scenarios via RimAgent MCP 548c3865b5af49d9b6116173bd86cebb
+Both clients retried invalid positions and previewed both sites without a power grid
+Built CommsConsole12032 { x: 133, z: 119 } off-grid and restored developer mode
+Built CommsConsole12033 { x: 131, z: 133 } off-grid and restored developer mode
+PASS no player chat, repeated previews, retries, two direct builds, occupied cells and mode changes

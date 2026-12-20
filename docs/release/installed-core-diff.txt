@@ -1,0 +1,12 @@
+[DIFF] changed RimAgent/About/About.xml
+[DIFF] changed RimAgent/Assemblies/RimAgent.dll
+[DIFF] changed RimAgent/Companion/auto-connect.ps1
+[DIFF] changed RimAgent/Companion/dsh-autoconnect.mjs
+[DIFF] changed RimAgent/Companion/RimAgentMcp.exe
+[DIFF] changed RimAgent/Companion/server.js
+[DIFF] changed RimAgent/Companion/skills/rimworld-play/SKILL.md
+[DIFF] changed RimAgent/Defs/AI_CharacterBase.xml
+[DIFF] extra RimAgent/Companion/auto-connect.js
+[DIFF] extra RimAgent/Companion/codex-autoconnect.mjs
+[DIFF] missing RimAgent/About/Preview.png
+[DIFF] missing RimAgent/Companion/package.json

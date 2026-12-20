@@ -1,0 +1,7 @@
+﻿"run","biotech","ok","passed","failed","errors","warnings"
+"ciAgentControl","Off","False","29","0","3","28"
+"ciAgentControl","On","True","29","0","0","29"
+"ciAgentControl2","Off","False","28","1","0","29"
+"ciAgentControl2","On","True","29","0","0","31"
+"ciAgentControl3","Off","True","29","0","0","29"
+"ciAgentControl3","On","True","29","0","0","31"

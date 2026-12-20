@@ -1,0 +1,39 @@
+# RimAgent 核心封面
+
+[当前封面](RimAgent-core-preview.png) 采用深棕底、暖金标题和像素半身像。两位普通殖民者用「谁来建仓库？」「我来！」说明 AI 可以和玩家沟通并接手工作。画面参考了 [RimTalk 的工坊宣传图](https://steamcommunity.com/sharedfiles/filedetails/?id=3551203752) 的画风。两位人物为重新绘制的示意角色，游戏不要求安装角色包。
+
+使用内置 imagegen 的参考图编辑模式，以[原方图](RimAgent-core-square.png)提供内容，以本机 RimTalk 的 `About/Preview.png` 提供风格参考。新图导出为 1280 × 720 PNG，806,983 字节。已核对 640 × 360 和 320 × 180 的缩略效果，主工程和纯核心候选包均使用同一文件。
+
+原图保留于本地生成目录，不随仓库分发。
+
+## 当前封面提示词
+
+Create one finished, wide LANDSCAPE 16:9 Steam Workshop mod banner. The first reference (RimAgent) is the content to redesign completely. The second reference (RimTalk) is a style and palette reference only. Do not copy its portrait, logo, text or assets. Reinterpret the content of the first with the simplicity of the second using new original pixel art of two ordinary human colonists. 
+DESIGN: A flat, solid deep warm espresso-brown background (#2c2116), completely untextured, no border. Very restrained classic retro RPG conversation panel. Wide horizontal 16:9. On top, centered very large, clearly typeset, bold clean sans-serif wordmark "RimAgent" in warm pale sand gold (#efc990). It must spell exactly RimAgent, capital R capital A, no spaces. Under it centered, smaller but still prominent, standard clean warm gold sans serif subtitle "AI 殖民者伙伴". This is a precise graphic design job, snug title/subtitle hierarchy, roomy margins. The title and subtitle combined take up the top 40 percent. No banners, no logos, no buttons. 
+LOWER HALF: just two original charming medium-size low-resolution pixel-art portrait busts of ADULT human colonists, each visible from mid-chest up. Faces legible, blocky, expressive, intentionally simple, chunky stepped pixels in the portrait shading, limited 5-7 colors per sprite, dark outlines, like miniature 32x36 retro dialogue portraits enlarged with nearest-neighbor. They face each other slightly. Left colonist has chestnut brown wavy hair, tan skin, arched eyebrows, rust-colored scarf and brown jacket, looking slightly inquisitive. Beside the left portrait toward the middle, one large light butter cream rectangular speech bubble with dark brown stair-step pixel outline, short tail pointing to the left colonist, containing exactly the dark brown text "谁来建仓库？" on one line. Right colonist is a human female builder with short dark blue-black hair, a muted teal work jacket with a light collar and a tan leather strap. She has a confident smile, a single simple pixel-art construction hammer cocked over her outer shoulder, implying actual work. Beside her toward the middle, a second smaller but equally legible pale cream rectangular dialogue bubble whose short tail points RIGHT at her, saying exactly "我来！" with a bold exclamation. Use a charming staggered chat rhythm, the long left bubble slightly higher, the short right response slightly lower. Clear separation between balloons. NO OTHER OBJECTS. The 2 speakers and 2 crisp speech bubbles form one compact, centered, highly readable group. 
+Exact text only, in the simplified Chinese characters shown. Render 4 text strings total, ONCE each: RimAgent / AI 殖民者伙伴 / 谁来建仓库？ / 我来！ . The slashes and quotation marks are NOT part of the text. No extra lettering whatsoever, no English subtitle. Text very high contrast, clean and legible when previewed at just 320px. This is an intentionally minimalist vintage video game promo, no map, no background scenery, no interface chrome, no floating symbols, no particles, no texture, no vignettes or gradients. No anime, no robots, no 3D. Maintain 16:9 wide landscape aspect, full bleed to the frame with solid espresso background.
+
+## 仓库俯视方图留档
+
+[旧方图](RimAgent-core-square.png) 为 704 × 704 PNG，归档在[上一版核心候选包](../../dist/compatibility-only/RimAgent-Core-2.5.0-rc4-square.zip)中。
+
+原图保留于本地生成目录，不随仓库分发。
+
+### 原方图提示词
+
+Create a finished square 1:1 Steam Workshop thumbnail, a clean original illustrated poster for a RimWorld colony-sim mod, communicating "an AI takes the role of one of your ordinary colonists, chats with you and does real jobs in your base." No robots. No androids. No mascots. No special characters, no third-party logos. No space vista. 
+Art direction: A beautifully designed, legible miniature top-down 2D base-building game scene, inspired by the familiar simple pawn proportions and flat cutaway rooms of RimWorld. Chunky black outline, muted olive grass, faded timber and stone, parchment, charcoal, icy cyan blueprint lines and warm amber work light. Make it read as real colony gameplay at first glance. Intentionally restrained graphic design, strong negative space, sharp clean line art, not isometric, not anime. No actual UI screenshot. 
+Composition: Across the upper 24% a very large bold cream title "RimAgent" in a sturdy, slightly condensed industrial sans-serif on a simple dark charcoal rectangular field. Directly below the title, set one clean smaller centered line of 6 Chinese characters exactly “AI 殖民者伙伴” in pale cyan (AI followed by a space then 殖民者伙伴). Both perfectly spelled and readable at small size. The title field merges naturally with the overhead scene, no borders. 
+The lower two-thirds are a tightly cropped straight-down view of a small frontier settlement. Main visual: a single very clear simple original ordinary human colonist game pawn in a faded blue work jacket with short dark hair and a simple round tan head, no visible arms or legs, two tiny dark eyes, standing on the right next to a clearly visible unfinished square timber room. A small bright cyan outline of a selection ring under this particular pawn, a little building hammer icon with two small golden sparks on the unfinished wall. A few finished log walls and the unfinished part of the same wall as translucent cyan construction blueprint squares, compact wood logs nearby. On the left a second ordinary human pawn in earthy brown. Enough exterior cutaway walls, a stool, simple table, soft lamp pool and open door to say inhabited colony. 
+In the scene include exactly TWO simple, spacious speech bubbles. They must NOT overlap the title or one another. Top-left a dark slate player message bubble with white Chinese text reading exactly “谁来建仓库？” and a short triangular pointer down to the left pawn. Slightly lower on the right a high-contrast pale cyan bubble pointing to the highlighted worker with bold charcoal Chinese text exactly “我来！” This small grounded conversation is the heart of the picture. Make all type clean, large and clear with margins. Only four pieces of typography on the entire cover: “RimAgent”, “AI 殖民者伙伴”, “谁来建仓库？”, “我来！” No other words, no numbers, no gibberish, no marks. Avoid excessive details, gradients, particles, geometric overlays or tech branding. Thumbnail readability.
+
+## 原营火封面留档
+
+本轮使用内置 imagegen 文生图模式生成核心预览。选用一张带营火、无线电机器人和行星弧光的方图。营火封面留在[兼容性测试包](../../dist/compatibility-only/RimAgent-2.5.0-rc4/Mods/RimAgent/About/Preview.png)中，导出时等比缩小，文件大小 879,400 字节。原图保留在生成工作目录，不随 Mod 分发。本次未修改三个角色包的预览、立绘和署名。
+
+原图保留于本地生成目录，不随仓库分发。
+
+### 原提示词
+
+Use case: ads-marketing. Create a square 1:1 original indie game mod cover for the Steam Workshop, titled exactly “RimAgent”. A beautifully crafted screen print illustration of a warmly lit tiny frontier colony on an alien world's rocky ridgeline at dusk. In the foreground an original small white field radio robot with a single expressive cyan eye and antenna sitting by a campfire with a human settler, a speech bubble with three dots, and three stars overhead linked subtly as a constellation. Massive turquoise planetary crescent behind distant mountains. Deep navy, teal, and warm campfire orange. Crisp bold silhouettes with restrained grain and no clutter. The only lettering “RimAgent” large and legible in bold custom ivory sci-fi type across the upper third. Keep a clean safe margin, high thumbnail readability, no borders, no logos, no existing characters, no other words or numbers.
+
