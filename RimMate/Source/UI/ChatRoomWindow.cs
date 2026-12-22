@@ -19,6 +19,7 @@ namespace RimMate.UI
         private const float MinWindowW = 400f;
         private const float MinWindowH = 520f;
         private const float DefaultTopInset = 40f;
+        private const float AvatarSize = 48f;
         private static readonly Regex RichMentionHighlight = new Regex(@"(@[^\s@，。！？、,:;；()\[\]{}""'<>]+)", RegexOptions.Compiled);
 
         // Cached UnityEngine.GUI private caret fields in RimWorld 1.7 (UnityStubs) so programmatic
@@ -784,7 +785,11 @@ namespace RimMate.UI
             }
 
             float innerW = feedRect.width - 18f;
-            float maxBubbleW = Math.Max(140f, innerW - 62f);
+            float BubbleWidthLimit(ChatRecord message)
+            {
+                bool isPlayer = string.Equals(message.Role, "player", StringComparison.OrdinalIgnoreCase);
+                return Math.Max(140f, innerW - (isPlayer ? 62f : AvatarSize + 30f));
+            }
 
             var rowHeights = new float[msgs.Count];
             float totalH = 10f;
@@ -792,7 +797,7 @@ namespace RimMate.UI
             for (int i = start; i < msgs.Count; i++)
             {
                 string bodyText = FormatDisplayText(msgs[i]);
-                float textW = Math.Min(maxBubbleW - 18f, Math.Max(48f, Text.CalcSize(bodyText).x + 12f));
+                float textW = Math.Min(BubbleWidthLimit(msgs[i]) - 18f, Math.Max(48f, Text.CalcSize(bodyText).x + 12f));
                 float textH = Math.Max(20f, Text.CalcHeight(bodyText, textW) + 4f);
                 float rowH = 18f + textH + 14f + 8f;
                 rowHeights[i] = rowH;
@@ -828,7 +833,7 @@ namespace RimMate.UI
                 float rowH = rowHeights[i];
                 if (y + rowH >= msgScroll.y - 40f && y <= msgScroll.y + feedRect.height + 40f)
                 {
-                    DrawSingleMessage(new Rect(4f, y, innerW - 8f, rowH - 6f), rec, maxBubbleW);
+                    DrawSingleMessage(new Rect(4f, y, innerW - 8f, rowH - 6f), rec, BubbleWidthLimit(rec));
                 }
                 y += rowH;
             }
@@ -875,7 +880,7 @@ namespace RimMate.UI
 
             // Historical messages keep their original pawn across renames and rebinds.
             Pawn speakerPawn = PawnResolver.FindById(rec.PawnThingId);
-            Rect avatarRect = new Rect(rowRect.x + 2f, rowRect.y + 4f, 32f, 32f);
+            Rect avatarRect = new Rect(rowRect.x + 2f, rowRect.y + 2f, AvatarSize, AvatarSize);
             DrawAvatar(avatarRect, speakerPawn, rec);
             if (speakerPawn != null && Widgets.ButtonInvisible(avatarRect))
             {
@@ -891,7 +896,7 @@ namespace RimMate.UI
 
             Text.Font = GameFont.Tiny;
             GUI.color = nameColor;
-            Widgets.Label(new Rect(contentX, rowRect.y, rowRect.width - contentX, 16f),
+            Widgets.Label(new Rect(contentX, rowRect.y, rowRect.xMax - contentX, 16f),
                 (rec.Speaker ?? "成员") + roleBadge + "  " + timeStr);
             GUI.color = Color.white;
 
@@ -914,15 +919,21 @@ namespace RimMate.UI
                 Texture2D charTex = CharacterModRegistry.GetPortraitTexture(pawn, out _);
                 if (charTex != null && charTex.width > 0 && charTex.height > 0)
                 {
-                    Rect uv = new Rect(0.14f, 0.56f, 0.72f, 0.42f);
-                    GUI.DrawTextureWithTexCoords(rect.ContractedBy(1.5f), charTex, uv, alphaBlend: true);
+                    // Frame the head and shoulders on tall character art. Keep square icons intact.
+                    float aspect = (float)charTex.width / charTex.height;
+                    bool fullBody = aspect < 0.75f;
+                    float height = Math.Min(aspect, fullBody ? 0.23f : 1f);
+                    float width = height / aspect;
+                    Rect uv = new Rect((1f - width) * 0.5f, (fullBody ? 0.98f : 1f) - height, width, height);
+                    GUI.DrawTextureWithTexCoords(rect.ContractedBy(1f), charTex, uv, alphaBlend: true);
                     drawn = true;
                 }
                 else
                 {
                     try
                     {
-                        RenderTexture rt = PortraitsCache.Get(pawn, new Vector2(48f, 48f), Rot4.South, default, 1.35f);
+                        RenderTexture rt = PortraitsCache.Get(pawn, new Vector2(64f, 64f), Rot4.South,
+                            new Vector3(0f, 0f, 0.21f), 2.65f, healthStateOverride: PawnHealthState.Mobile);
                         if (rt != null)
                         {
                             GUI.DrawTexture(rect.ContractedBy(1f), rt, ScaleMode.ScaleToFit, alphaBlend: true);

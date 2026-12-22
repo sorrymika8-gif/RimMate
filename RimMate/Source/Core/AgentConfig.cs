@@ -198,7 +198,7 @@ namespace RimMate.Core
         public int EventCooldownSec { get; set; } = 20;
         public bool EnableHeartbeat { get; set; } = true;
         public bool AutoStartHarness { get; set; } = true;
-        public bool UnifyRimTalkUi { get; set; }
+        public bool UnifyRimTalkUi { get; set; } = true;
         public bool ShowAgentRoomBubbles { get; set; } = false;
         public string LastChatRoom { get; set; } = "agents";
         public float ChatWindowX { get; set; } = -1f;
